@@ -270,7 +270,7 @@ func TestCLIRootHelpAndVersion(t *testing.T) {
 	out.Reset()
 	err.Reset()
 	code = Main([]string{"import", "--help"}, strings.NewReader(""), &out, &err)
-	if code != 0 || !strings.Contains(out.String(), "Formats decide how input becomes keys and values") || !strings.Contains(out.String(), "--key-field") || err.String() != "" {
+	if code != 0 || !strings.Contains(out.String(), "stdin: kv, line, ndjson, raw, or frame records; stdout: none.") || !strings.Contains(out.String(), "--key-field") || err.String() != "" {
 		t.Fatalf("import help out=%q err=%q code=%d", out.String(), err.String(), code)
 	}
 	out.Reset()

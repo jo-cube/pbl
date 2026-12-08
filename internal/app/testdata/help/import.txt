@@ -1,27 +1,28 @@
-Import records from stdin into a collection.
+Import records; replace duplicate keys by default.
+Use --duplicates keep to preserve values, or error to reject duplicates.
+Bulk writes are batched; add --sync to sync data commits.
 
-Formats decide how input becomes keys and values: kv splits on the first tab,
-line stores each line, ndjson reads fields from JSON objects, and raw stores all
-stdin bytes under --key. Frame restores binary-safe put records; use apply for
-put/delete streams. Import writes are batched and not synced unless --sync is set.
-
---duplicates chooses replace (default), keep (stored or first input value wins),
-or error (exit 4 on an existing or repeated key). Raw keep can return without
-reading stdin when the key already exists.
+stdin: kv, line, ndjson, raw, or frame records; stdout: none.
+See docs/commands/import-apply.md#import.
 
 Usage:
   pbl import <collection> --input-format <format> [flags]
 
+Examples:
+  printf 'u1\tAda\nu2\tGrace\n' | pbl import names -i kv
+  printf 'blocked-id\n' | pbl import blocked -i line --key-mode value
+  printf '{"id":"u1","name":"Ada"}\n' | pbl import users -i ndjson --key-field id
+
 Flags:
-      --batch-bytes string      approx bytes per batch (default "4MB")
-      --batch-size int          max records per batch (default 1000)
+      --batch-bytes string      (kv,line,ndjson,frame) approx bytes per batch (default "4MB")
+      --batch-size int          (kv,line,ndjson,frame) max records per batch (default 1000)
       --duplicates string       replace|keep|error for existing or repeated keys (default "replace")
   -h, --help                    help for import
-  -i, --input-format string     kv|line|ndjson|raw|frame input
-      --key string              key for raw input
-      --key-field stringArray   ndjson string key field; repeat for compound keys
-      --key-mode string         value|line-number key mode for line input (default "value")
-      --key-sep string          one-byte compound key separator (default ":")
+  -i, --input-format string     (required) kv|line|ndjson|raw|frame input
+      --key string              (raw) required key
+      --key-field stringArray   (ndjson) required string key field; repeat for compound keys
+      --key-mode string         (line) value|line-number key mode (default "value")
+      --key-sep string          (ndjson) one-byte compound key separator (default ":")
       --sync                    sync data commits (default false); values require = (--sync=false)
 
 Global Flags:

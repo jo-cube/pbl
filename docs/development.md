@@ -104,6 +104,16 @@ ownership, exit codes, output failures, duplicate policies, partial bulk writes,
 metadata, binary-safe frame restore, bounded scans in both directions, exact
 counts, and collection drop/recreate.
 
+Help output is compared byte for byte with `internal/app/testdata/help/`.
+After an intentional help edit, refresh the root and command pages with:
+
+```sh
+scripts/ramdisk.sh -- go test -p 2 ./internal/app/ -run '^TestHelpGolden$' -update
+```
+
+The same test checks `--help` and `help <command>` under different terminal and
+database environment settings, and enforces the help page line limits.
+
 Keep these tests readable; they are a reference for future docs.
 
 The user-facing workflow guide is [usage.md](usage.md). Prefer pointing to that

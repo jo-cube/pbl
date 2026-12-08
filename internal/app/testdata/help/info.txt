@@ -1,9 +1,14 @@
-Show pbl metadata for the database directory.
+Show database path, storage format version, collection count, and creation time.
 
-The collection count comes from collection metadata, not by scanning data keys.
+stdin: none; stdout: metadata as text or one ndjson object.
+See docs/commands/metadata.md#info.
 
 Usage:
   pbl info [flags]
+
+Examples:
+  pbl info
+  pbl info -o ndjson
 
 Flags:
   -h, --help                   help for info

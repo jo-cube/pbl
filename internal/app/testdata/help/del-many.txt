@@ -1,18 +1,23 @@
-Read keys from stdin and delete them from a collection in batches.
+Delete input keys in batches; missing keys succeed.
+Add --sync to sync data commits. The database must exist.
 
-Line input treats each line as a key. NDJSON input reads one or more --key-field
-values from each object. Success writes no stdout.
+stdin: line keys or ndjson objects; stdout: none.
+See docs/commands/streams.md#del-many.
 
 Usage:
   pbl del-many <collection> [flags]
+
+Examples:
+  printf 'u1\nu2\n' | pbl del-many names
+  printf '{"id":"u1"}\n' | pbl del-many names -i ndjson --key-field id
 
 Flags:
       --batch-bytes string      approx bytes per batch (default "4MB")
       --batch-size int          max records per batch (default 1000)
   -h, --help                    help for del-many
   -i, --input-format string     line|ndjson input (default "line")
-      --key-field stringArray   ndjson string key field; repeat for compound keys
-      --key-sep string          one-byte compound key separator (default ":")
+      --key-field stringArray   (ndjson) required string key field; repeat for compound keys
+      --key-sep string          (ndjson) one-byte compound key separator (default ":")
       --sync                    sync data commits (default false); values require = (--sync=false)
 
 Global Flags:

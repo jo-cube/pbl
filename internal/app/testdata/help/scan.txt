@@ -1,11 +1,17 @@
-Emit records ordered by raw key bytes, optionally in reverse.
+Emit records in key-byte order; use --reverse for descending order.
+--prefix and the half-open range [--start, --end) select their intersection.
+Use --output-format frame for lossless export.
 
---prefix, --start (inclusive), and --end (exclusive) select their intersection.
-Omitted range bounds are open. --limit stops after that many matching records.
-Default output is key<TAB>value; --output-format frame provides lossless export.
+stdin: none; stdout: records in --output-format (kv by default).
+See docs/commands/ordered-reads.md#scan.
 
 Usage:
   pbl scan <collection> [flags]
+
+Examples:
+  pbl scan names --prefix u
+  pbl scan names --reverse --limit 1 -o keys
+  pbl scan names -o frame > names.frame
 
 Flags:
       --end string             exclusive key bound; omitted means no upper bound

@@ -1,10 +1,14 @@
-List logical collections in the database.
+List logical collection names from database metadata.
 
-Collection names come from metadata written by pbl, not from scanning physical
-Pebble keys.
+stdin: none; stdout: names plus LF, or ndjson objects with a name field.
+See docs/commands/metadata.md#collections.
 
 Usage:
   pbl collections [flags]
+
+Examples:
+  pbl collections
+  pbl collections -o ndjson
 
 Flags:
   -h, --help                   help for collections

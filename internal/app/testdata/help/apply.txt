@@ -1,21 +1,23 @@
-Apply an ordered stream of puts and deletes to a collection.
+Apply puts and deletes in order, in batches; add --sync to sync data commits.
+Use kcat for compacted topics or frame for binary-safe input.
 
-The kcat format materializes compacted Kafka topics. The frame format is
-binary-safe for custom producers. Writes are batched and not synced unless
---sync is set. Success writes no stdout; --stats writes ingest metrics to
-stderr. Use --bloom-filter with --expected-key-count to skip deletes for keys
-definitely absent from the collection.
+stdin: kcat or frame put/delete records; stdout: none (--stats uses stderr).
+See docs/commands/import-apply.md#apply.
 
 Usage:
   pbl apply <collection> --input-format <format> [flags]
+
+Examples:
+  printf 'u1\t3\tAda\nu2\t-1\t\n' | pbl apply names -i kcat
+  printf 'P 2 3\nu1AdaD 2\nu2' | pbl apply names -i frame
 
 Flags:
       --batch-bytes string          approx bytes per batch (default "4MB")
       --batch-size int              max records per batch (default 1000)
       --bloom-filter                skip deletes for keys definitely absent from the collection
-      --expected-key-count string   expected distinct stored or incoming put keys; supports decimal K, M, B; requires --bloom-filter
+      --expected-key-count string   required with --bloom-filter: distinct key count; accepts K, M, B
   -h, --help                        help for apply
-  -i, --input-format string         kcat|frame input
+  -i, --input-format string         (required) kcat|frame input
       --stats                       write ingest stats to stderr
       --sync                        sync data commits (default false); values require = (--sync=false)
 

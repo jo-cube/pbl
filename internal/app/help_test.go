@@ -42,6 +42,14 @@ func TestHelpGolden(t *testing.T) {
 			if code := Main(args, strings.NewReader(""), &out, &stderr); code != 0 || stderr.Len() != 0 {
 				t.Fatalf("code=%d stderr=%q", code, stderr.String())
 			}
+			limit := 45
+			if name == "root" {
+				limit = 60
+			}
+			if lines := bytes.Count(out.Bytes(), []byte("\n")); lines > limit {
+				t.Fatalf("help has %d lines; limit is %d", lines, limit)
+			}
+
 			path := filepath.Join("testdata", "help", name+".txt")
 			if *updateHelp {
 				if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {

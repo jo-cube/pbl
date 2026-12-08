@@ -1,18 +1,22 @@
-Read lookup keys from stdin and emit matching values in the same order.
+Look up keys in input order; skip missing keys by default.
+Line output adds LF; raw output concatenates value bytes.
 
-Line input treats each line as a key. NDJSON input reads one or more --key-field
-values from each object. Missing keys are skipped by default.
-Default line output adds a newline to each value; raw concatenates value bytes.
+stdin: line keys or ndjson objects; stdout: values in --output-format.
+See docs/commands/streams.md#get-many.
 
 Usage:
   pbl get-many <collection> [flags]
 
+Examples:
+  printf 'u2\nu1\n' | pbl get-many names
+  printf '{"id":"u1"}\n' | pbl get-many names -i ndjson --key-field id -o kv
+
 Flags:
   -h, --help                    help for get-many
   -i, --input-format string     line|ndjson input (default "line")
-      --key-field stringArray   ndjson string key field; repeat for compound keys
-      --key-sep string          one-byte compound key separator (default ":")
-      --missing string          skip|null|error for missing keys (default "skip")
+      --key-field stringArray   (ndjson) required string key field; repeat for compound keys
+      --key-sep string          (ndjson) one-byte compound key separator (default ":")
+      --missing string          skip|null|error for missing keys (raw: skip|error) (default "skip")
   -o, --output-format string    line|raw|kv|ndjson|keyed-ndjson output (default "line")
 
 Global Flags:

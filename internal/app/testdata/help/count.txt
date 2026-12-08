@@ -1,10 +1,15 @@
-Print the exact number of matching keys, followed by a newline.
+Count matching keys exactly; an empty or absent collection counts as zero.
+Uses the same --prefix and half-open [--start, --end) selection as scan.
 
-Uses the same --prefix, --start, and --end selection as scan. Visits matching
-keys without fetching values; an empty or absent collection counts as zero.
+stdin: none; stdout: decimal count plus LF.
+See docs/commands/ordered-reads.md#count.
 
 Usage:
   pbl count <collection> [flags]
+
+Examples:
+  pbl count names
+  pbl count names --start u1 --end u3
 
 Flags:
       --end string      exclusive key bound; omitted means no upper bound

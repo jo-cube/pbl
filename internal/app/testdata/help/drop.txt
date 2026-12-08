@@ -1,10 +1,14 @@
-Atomically delete all records and metadata for one collection.
+Atomically delete a collection's records and metadata; sync by default.
+An absent collection succeeds. The database must exist.
 
-An absent collection is success. The database must exist. The operation syncs
-by default and writes no stdout. Disk space is reclaimed by Pebble compaction.
+stdin: none; stdout: none.
+See docs/commands/core.md#drop.
 
 Usage:
   pbl drop <collection> [flags]
+
+Examples:
+  pbl drop scratch
 
 Flags:
   -h, --help   help for drop

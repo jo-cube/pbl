@@ -19,16 +19,15 @@ func (c *cli) importCommand() *cobra.Command {
 		GroupID: "streams",
 		Use:     "import <collection> --input-format <format>",
 		Short:   "Import records from stdin",
-		Long: `Import records from stdin into a collection.
+		Long: `Import records; replace duplicate keys by default.
+Use --duplicates keep to preserve values, or error to reject duplicates.
+Bulk writes are batched; add --sync to sync data commits.
 
-Formats decide how input becomes keys and values: kv splits on the first tab,
-line stores each line, ndjson reads fields from JSON objects, and raw stores all
-stdin bytes under --key. Frame restores binary-safe put records; use apply for
-put/delete streams. Import writes are batched and not synced unless --sync is set.
-
---duplicates chooses replace (default), keep (stored or first input value wins),
-or error (exit 4 on an existing or repeated key). Raw keep can return without
-reading stdin when the key already exists.`,
+stdin: kv, line, ndjson, raw, or frame records; stdout: none.
+See docs/commands/import-apply.md#import.`,
+		Example: `  printf 'u1\tAda\nu2\tGrace\n' | pbl import names -i kv
+  printf 'blocked-id\n' | pbl import blocked -i line --key-mode value
+  printf '{"id":"u1","name":"Ada"}\n' | pbl import users -i ndjson --key-field id`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if format == "" {
@@ -111,13 +110,13 @@ reading stdin when the key already exists.`,
 			}
 		},
 	}
-	cmd.Flags().StringVarP(&format, "input-format", "i", "", "kv|line|ndjson|raw|frame input")
-	cmd.Flags().StringVar(&keyMode, "key-mode", "value", "value|line-number key mode for line input")
-	cmd.Flags().StringVar(&key, "key", "", "key for raw input")
-	cmd.Flags().StringVar(&keySep, "key-sep", ":", "one-byte compound key separator")
-	cmd.Flags().StringArrayVar(&fields, "key-field", nil, "ndjson string key field; repeat for compound keys")
-	cmd.Flags().IntVar(&batchSize, "batch-size", 1000, "max records per batch")
-	cmd.Flags().StringVar(&batchBytesText, "batch-bytes", "4MB", "approx bytes per batch")
+	cmd.Flags().StringVarP(&format, "input-format", "i", "", "(required) kv|line|ndjson|raw|frame input")
+	cmd.Flags().StringVar(&keyMode, "key-mode", "value", "(line) value|line-number key mode")
+	cmd.Flags().StringVar(&key, "key", "", "(raw) required key")
+	cmd.Flags().StringVar(&keySep, "key-sep", ":", "(ndjson) one-byte compound key separator")
+	cmd.Flags().StringArrayVar(&fields, "key-field", nil, "(ndjson) required string key field; repeat for compound keys")
+	cmd.Flags().IntVar(&batchSize, "batch-size", 1000, "(kv,line,ndjson,frame) max records per batch")
+	cmd.Flags().StringVar(&batchBytesText, "batch-bytes", "4MB", "(kv,line,ndjson,frame) approx bytes per batch")
 	cmd.Flags().StringVar(&duplicatePolicy, "duplicates", "replace", "replace|keep|error for existing or repeated keys")
 	addSyncFlag(cmd, &sync, false)
 	return cmd
@@ -207,13 +206,13 @@ func (c *cli) applyCommand() *cobra.Command {
 		GroupID: "streams",
 		Use:     "apply <collection> --input-format <format>",
 		Short:   "Apply put/delete records from stdin",
-		Long: `Apply an ordered stream of puts and deletes to a collection.
+		Long: `Apply puts and deletes in order, in batches; add --sync to sync data commits.
+Use kcat for compacted topics or frame for binary-safe input.
 
-The kcat format materializes compacted Kafka topics. The frame format is
-binary-safe for custom producers. Writes are batched and not synced unless
---sync is set. Success writes no stdout; --stats writes ingest metrics to
-stderr. Use --bloom-filter with --expected-key-count to skip deletes for keys
-definitely absent from the collection.`,
+stdin: kcat or frame put/delete records; stdout: none (--stats uses stderr).
+See docs/commands/import-apply.md#apply.`,
+		Example: `  printf 'u1\t3\tAda\nu2\t-1\t\n' | pbl apply names -i kcat
+  printf 'P 2 3\nu1AdaD 2\nu2' | pbl apply names -i frame`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if format == "" {
@@ -280,12 +279,12 @@ definitely absent from the collection.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringVarP(&format, "input-format", "i", "", "kcat|frame input")
+	cmd.Flags().StringVarP(&format, "input-format", "i", "", "(required) kcat|frame input")
 	cmd.Flags().IntVar(&batchSize, "batch-size", 1000, "max records per batch")
 	cmd.Flags().StringVar(&batchBytesText, "batch-bytes", "4MB", "approx bytes per batch")
 	cmd.Flags().BoolVar(&stats, "stats", false, "write ingest stats to stderr")
 	cmd.Flags().BoolVar(&bloomFilter, "bloom-filter", false, "skip deletes for keys definitely absent from the collection")
-	cmd.Flags().StringVar(&expectedKeyCountText, "expected-key-count", "", "expected distinct stored or incoming put keys; supports decimal K, M, B; requires --bloom-filter")
+	cmd.Flags().StringVar(&expectedKeyCountText, "expected-key-count", "", "required with --bloom-filter: distinct key count; accepts K, M, B")
 	addSyncFlag(cmd, &sync, false)
 	return cmd
 }

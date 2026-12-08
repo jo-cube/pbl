@@ -15,11 +15,13 @@ func (c *cli) getManyCommand() *cobra.Command {
 		GroupID: "streams",
 		Use:     "get-many <collection>",
 		Short:   "Read keys from stdin and emit values",
-		Long: `Read lookup keys from stdin and emit matching values in the same order.
+		Long: `Look up keys in input order; skip missing keys by default.
+Line output adds LF; raw output concatenates value bytes.
 
-Line input treats each line as a key. NDJSON input reads one or more --key-field
-values from each object. Missing keys are skipped by default.
-Default line output adds a newline to each value; raw concatenates value bytes.`,
+stdin: line keys or ndjson objects; stdout: values in --output-format.
+See docs/commands/streams.md#get-many.`,
+		Example: `  printf 'u2\nu1\n' | pbl get-many names
+  printf '{"id":"u1"}\n' | pbl get-many names -i ndjson --key-field id -o kv`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := validateFormat(cmd, "input-format", inputFormat, "line", "ndjson"); err != nil {
@@ -59,9 +61,9 @@ Default line output adds a newline to each value; raw concatenates value bytes.`
 	}
 	cmd.Flags().StringVarP(&inputFormat, "input-format", "i", "line", "line|ndjson input")
 	cmd.Flags().StringVarP(&format, "output-format", "o", "line", "line|raw|kv|ndjson|keyed-ndjson output")
-	cmd.Flags().StringVar(&missing, "missing", "skip", "skip|null|error for missing keys")
-	cmd.Flags().StringArrayVar(&fields, "key-field", nil, "ndjson string key field; repeat for compound keys")
-	cmd.Flags().StringVar(&keySep, "key-sep", ":", "one-byte compound key separator")
+	cmd.Flags().StringVar(&missing, "missing", "skip", "skip|null|error for missing keys (raw: skip|error)")
+	cmd.Flags().StringArrayVar(&fields, "key-field", nil, "(ndjson) required string key field; repeat for compound keys")
+	cmd.Flags().StringVar(&keySep, "key-sep", ":", "(ndjson) one-byte compound key separator")
 	return cmd
 }
 
@@ -74,10 +76,13 @@ func (c *cli) delManyCommand() *cobra.Command {
 		GroupID: "streams",
 		Use:     "del-many <collection>",
 		Short:   "Read keys from stdin and delete them",
-		Long: `Read keys from stdin and delete them from a collection in batches.
+		Long: `Delete input keys in batches; missing keys succeed.
+Add --sync to sync data commits. The database must exist.
 
-Line input treats each line as a key. NDJSON input reads one or more --key-field
-values from each object. Success writes no stdout.`,
+stdin: line keys or ndjson objects; stdout: none.
+See docs/commands/streams.md#del-many.`,
+		Example: `  printf 'u1\nu2\n' | pbl del-many names
+  printf '{"id":"u1"}\n' | pbl del-many names -i ndjson --key-field id`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := validateFormat(cmd, "input-format", inputFormat, "line", "ndjson"); err != nil {
@@ -135,8 +140,8 @@ values from each object. Success writes no stdout.`,
 		},
 	}
 	cmd.Flags().StringVarP(&inputFormat, "input-format", "i", "line", "line|ndjson input")
-	cmd.Flags().StringArrayVar(&fields, "key-field", nil, "ndjson string key field; repeat for compound keys")
-	cmd.Flags().StringVar(&keySep, "key-sep", ":", "one-byte compound key separator")
+	cmd.Flags().StringArrayVar(&fields, "key-field", nil, "(ndjson) required string key field; repeat for compound keys")
+	cmd.Flags().StringVar(&keySep, "key-sep", ":", "(ndjson) one-byte compound key separator")
 	cmd.Flags().IntVar(&batchSize, "batch-size", 1000, "max records per batch")
 	cmd.Flags().StringVar(&batchBytesText, "batch-bytes", "4MB", "approx bytes per batch")
 	addSyncFlag(cmd, &sync, false)
@@ -151,13 +156,13 @@ func (c *cli) existsCommand() *cobra.Command {
 		GroupID: "streams",
 		Use:     "exists <collection>",
 		Short:   "Filter stdin by key existence",
-		Long: `Filter stdin records by whether their key exists in a collection.
+		Long: `Filter records by key existence in input order; --invert selects missing keys.
+Output lines end in LF. No matches still exit 0.
 
-Matching records are emitted in input order, with lines re-terminated with LF.
-This includes CRLF input and unterminated final lines. Use --invert to emit
-missing records instead. No matches still exit 0. For strict membership checks,
-use get-many --missing error and discard stdout; a missing key exits 2, or 6
-if output was already written.`,
+stdin: line keys or ndjson objects; stdout: selected input records plus LF.
+See docs/commands/streams.md#exists.`,
+		Example: `  printf 'u1\nmissing\n' | pbl exists names
+  printf 'u1\nmissing\n' | pbl exists names --invert`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := validateFormat(cmd, "input-format", inputFormat, "line", "ndjson"); err != nil {
@@ -187,8 +192,8 @@ if output was already written.`,
 		},
 	}
 	cmd.Flags().StringVarP(&inputFormat, "input-format", "i", "line", "line|ndjson input")
-	cmd.Flags().StringArrayVar(&fields, "key-field", nil, "ndjson string key field; repeat for compound keys")
-	cmd.Flags().StringVar(&keySep, "key-sep", ":", "one-byte compound key separator")
+	cmd.Flags().StringArrayVar(&fields, "key-field", nil, "(ndjson) required string key field; repeat for compound keys")
+	cmd.Flags().StringVar(&keySep, "key-sep", ":", "(ndjson) one-byte compound key separator")
 	cmd.Flags().BoolVar(&invert, "invert", false, "pass missing records")
 	return cmd
 }
@@ -200,10 +205,14 @@ func (c *cli) joinCommand() *cobra.Command {
 		GroupID: "streams",
 		Use:     "join <collection> --on <field> --as <field>",
 		Short:   "Join NDJSON stdin with stored JSON values",
-		Long: `Attach stored JSON values to NDJSON input records in input order.
+		Long: `Attach stored JSON values to input objects in input order.
+Repeat --on for compound keys; --as names the output field.
+Missing keys attach null by default. Stored values must be valid JSON.
 
-Repeat --on to construct compound keys in the same order as import's --key-field.
---as names the output field. Missing keys attach null by default.`,
+stdin: ndjson objects; stdout: enriched ndjson objects.
+See docs/commands/streams.md#join.`,
+		Example: `  printf '{"user_id":"u1"}\n' | pbl join users --on user_id --as user
+  printf '{"user_id":"missing"}\n' | pbl join users --on user_id --as user --missing skip`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(fields) == 0 || asField == "" {
@@ -239,9 +248,9 @@ Repeat --on to construct compound keys in the same order as import's --key-field
 			})
 		},
 	}
-	cmd.Flags().StringArrayVar(&fields, "on", nil, "ndjson string key field; repeat for compound keys")
-	cmd.Flags().StringVar(&keySep, "key-sep", ":", "one-byte compound key separator")
-	cmd.Flags().StringVar(&asField, "as", "", "output field for stored JSON value")
+	cmd.Flags().StringArrayVar(&fields, "on", nil, "(required) string key field; repeat for compound keys")
+	cmd.Flags().StringVar(&keySep, "key-sep", ":", "(ndjson) one-byte compound key separator")
+	cmd.Flags().StringVar(&asField, "as", "", "(required) output field for stored JSON value")
 	cmd.Flags().StringVar(&missing, "missing", "null", "null|skip|error for missing keys")
 	return cmd
 }

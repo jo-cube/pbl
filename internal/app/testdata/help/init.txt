@@ -1,10 +1,15 @@
-Initialize the Pebble directory and write pbl storage metadata.
+Initialize the database directory and storage metadata.
+Use --if-not-exists to tolerate an initialized compatible database.
 
-Success writes no stdout. Use --if-not-exists in scripts that should tolerate an
-already-initialized compatible database.
+stdin: none; stdout: none.
+See docs/commands/core.md#init.
 
 Usage:
   pbl init [flags]
+
+Examples:
+  pbl --db ./data.pbl init
+  pbl init --if-not-exists
 
 Flags:
   -h, --help            help for init

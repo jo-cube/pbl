@@ -1,11 +1,15 @@
-Store or replace one key in a collection.
+Store or replace one value; create the database and collection if needed.
+Pass a value argument, or use --stdin to read all bytes. Syncs by default.
 
-Without --stdin, the value is the third argument. With --stdin, pbl reads all
-stdin bytes as the value, including newlines. Single-key writes sync by default;
-use --sync=false when throughput matters more than crash durability.
+stdin: raw value with --stdin, otherwise none; stdout: none.
+See docs/commands/core.md#put.
 
 Usage:
-  pbl put <collection> <key> <value> [flags]
+  pbl put <collection> <key> [value] [flags]
+
+Examples:
+  pbl put names u1 Ada
+  printf 'Grace\n' | pbl put names u2 --stdin
 
 Flags:
   -h, --help    help for put

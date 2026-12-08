@@ -1,10 +1,15 @@
-Delete one key from a collection.
+Delete one key; missing keys succeed unless --missing error is set.
+Syncs by default. The database must exist.
 
-Missing keys are success by default so delete is idempotent in scripts. Add
---missing error when absence should exit 2. Single-key deletes sync by default.
+stdin: none; stdout: none.
+See docs/commands/core.md#del.
 
 Usage:
   pbl del <collection> <key> [flags]
+
+Examples:
+  pbl del names u1
+  pbl del names u2 --missing error
 
 Flags:
   -h, --help             help for del

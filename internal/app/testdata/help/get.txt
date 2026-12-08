@@ -1,15 +1,19 @@
-Read one key from a collection.
+Read one value; missing keys exit 2 by default.
+Line output adds LF; raw output adds no bytes.
 
-Default line output is the value plus a newline. Use --output-format when downstream
-tools need key/value or NDJSON output. Missing keys exit 2 by default; --missing
-can skip them or emit a null-shaped record instead.
+stdin: none; stdout: value in --output-format.
+See docs/commands/core.md#get.
 
 Usage:
   pbl get <collection> <key> [flags]
 
+Examples:
+  pbl get names u1
+  pbl get names u1 -o raw > name.txt
+
 Flags:
   -h, --help                   help for get
-      --missing string         error|skip|null for missing keys (default "error")
+      --missing string         error|skip|null for missing keys (raw: error|skip) (default "error")
   -o, --output-format string   line|raw|kv|ndjson|keyed-ndjson output (default "line")
 
 Global Flags:

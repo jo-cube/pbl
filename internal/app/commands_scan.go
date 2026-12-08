@@ -15,11 +15,15 @@ func (c *cli) scanCommand() *cobra.Command {
 		GroupID: "reads",
 		Use:     "scan <collection>",
 		Short:   "Scan collection records in key order",
-		Long: `Emit records ordered by raw key bytes, optionally in reverse.
+		Long: `Emit records in key-byte order; use --reverse for descending order.
+--prefix and the half-open range [--start, --end) select their intersection.
+Use --output-format frame for lossless export.
 
---prefix, --start (inclusive), and --end (exclusive) select their intersection.
-Omitted range bounds are open. --limit stops after that many matching records.
-Default output is key<TAB>value; --output-format frame provides lossless export.`,
+stdin: none; stdout: records in --output-format (kv by default).
+See docs/commands/ordered-reads.md#scan.`,
+		Example: `  pbl scan names --prefix u
+  pbl scan names --reverse --limit 1 -o keys
+  pbl scan names -o frame > names.frame`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := validateScanOptions(cmd, opts); err != nil {
@@ -51,10 +55,13 @@ func (c *cli) countCommand() *cobra.Command {
 		GroupID: "reads",
 		Use:     "count <collection>",
 		Short:   "Count keys in a collection or selection",
-		Long: `Print the exact number of matching keys, followed by a newline.
+		Long: `Count matching keys exactly; an empty or absent collection counts as zero.
+Uses the same --prefix and half-open [--start, --end) selection as scan.
 
-Uses the same --prefix, --start, and --end selection as scan. Visits matching
-keys without fetching values; an empty or absent collection counts as zero.`,
+stdin: none; stdout: decimal count plus LF.
+See docs/commands/ordered-reads.md#count.`,
+		Example: `  pbl count names
+  pbl count names --start u1 --end u3`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			opts, err := selection.scanOptions(cmd)
@@ -85,10 +92,12 @@ func (c *cli) collectionsCommand() *cobra.Command {
 		GroupID: "database",
 		Use:     "collections",
 		Short:   "List collections",
-		Long: `List logical collections in the database.
+		Long: `List logical collection names from database metadata.
 
-Collection names come from metadata written by pbl, not from scanning physical
-Pebble keys.`,
+stdin: none; stdout: names plus LF, or ndjson objects with a name field.
+See docs/commands/metadata.md#collections.`,
+		Example: `  pbl collections
+  pbl collections -o ndjson`,
 		Args: exactArgs(0),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := validateFormat(cmd, "output-format", format, "line", "ndjson"); err != nil {
@@ -131,9 +140,12 @@ func (c *cli) infoCommand() *cobra.Command {
 		GroupID: "database",
 		Use:     "info",
 		Short:   "Show database information",
-		Long: `Show pbl metadata for the database directory.
+		Long: `Show database path, storage format version, collection count, and creation time.
 
-The collection count comes from collection metadata, not by scanning data keys.`,
+stdin: none; stdout: metadata as text or one ndjson object.
+See docs/commands/metadata.md#info.`,
+		Example: `  pbl info
+  pbl info -o ndjson`,
 		Args: exactArgs(0),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := validateFormat(cmd, "output-format", format, "text", "ndjson"); err != nil {
@@ -173,10 +185,13 @@ func (c *cli) statsCommand() *cobra.Command {
 		GroupID: "database",
 		Use:     "stats",
 		Short:   "Show storage metrics",
-		Long: `Show Pebble storage metrics for the database directory.
+		Long: `Show disk usage for the database directory.
+--raw includes Pebble's own metrics dump; its format may change.
 
-The default output is stable and small. --raw includes Pebble's raw metrics dump
-for debugging and may change with Pebble releases.`,
+stdin: none; stdout: storage metrics as text or one ndjson object.
+See docs/commands/metadata.md#stats.`,
+		Example: `  pbl stats
+  pbl stats --raw`,
 		Args: exactArgs(0),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := validateFormat(cmd, "output-format", format, "text", "ndjson"); err != nil {

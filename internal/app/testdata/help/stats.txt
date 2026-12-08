@@ -1,10 +1,15 @@
-Show Pebble storage metrics for the database directory.
+Show disk usage for the database directory.
+--raw includes Pebble's own metrics dump; its format may change.
 
-The default output is stable and small. --raw includes Pebble's raw metrics dump
-for debugging and may change with Pebble releases.
+stdin: none; stdout: storage metrics as text or one ndjson object.
+See docs/commands/metadata.md#stats.
 
 Usage:
   pbl stats [flags]
+
+Examples:
+  pbl stats
+  pbl stats --raw
 
 Flags:
   -h, --help                   help for stats
