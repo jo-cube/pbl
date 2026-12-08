@@ -121,5 +121,17 @@ func notFoundf(f string, a ...any) error {
 }
 
 func partialErr(err error) error {
-	return &appError{kind: kindPartial, err: err}
+	return &appError{kind: kindPartial, err: err, msg: err.Error() + "; stdout is incomplete"}
+}
+
+func committedInputErr(err error, batches int64) error {
+	err = badInputErr(err)
+	if batches == 0 || exitCode(err) != codeBadInput {
+		return err
+	}
+	plural := ""
+	if batches != 1 {
+		plural = "es"
+	}
+	return fmt.Errorf("%w; %d batch%s already committed", err, batches, plural)
 }

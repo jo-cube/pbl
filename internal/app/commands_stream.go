@@ -95,6 +95,7 @@ values from each object. Success writes no stdout.`,
 			}
 			defer c.closeStore(s)
 			b := s.NewBatch()
+			var batches int64
 			defer func() { _ = b.Close() }()
 			flush := func() error {
 				if b.Count() == 0 {
@@ -103,6 +104,7 @@ values from each object. Success writes no stdout.`,
 				if err := b.Commit(store.WriteOptions{Sync: writeSync(sync, false)}); err != nil {
 					return storageErr(err)
 				}
+				batches++
 				_ = b.Close()
 				b = s.NewBatch()
 				return nil
@@ -117,7 +119,7 @@ values from each object. Success writes no stdout.`,
 				return nil
 			})
 			if err != nil {
-				return err
+				return committedInputErr(err, batches)
 			}
 			if err := flush(); err != nil {
 				return err
@@ -167,7 +169,7 @@ emit missing records instead. --missing error fails on the first missing key.`,
 					return storageErr(err)
 				}
 				if !found && missing == "error" {
-					return notFoundf("not found: %s", rec.Key)
+					return notFoundf("key %s not found", quoteText(string(rec.Key)))
 				}
 				if found != invert {
 					return runtimeWrap(codec.WriteLine(c.stdout, rec.Raw))
@@ -217,7 +219,7 @@ Repeat --on to construct compound keys in the same order as import's --key-field
 					case "skip":
 						return nil
 					case "error":
-						return notFoundf("not found: %s", rec.Key)
+						return notFoundf("key %s not found", quoteText(string(rec.Key)))
 					case "null":
 						return c.writeJoin(rec, nil, asField, true)
 					}

@@ -115,6 +115,7 @@ is set.`,
 
 func (c *cli) importRecords(s *store.Store, collection, format, keyMode string, fields []string, keySep, duplicatePolicy string, batchSize, batchBytes int, writeOpts store.WriteOptions) error {
 	b := s.NewBatch()
+	var batches int64
 	seen := map[string]struct{}{}
 	defer func() { _ = b.Close() }()
 	flush := func() error {
@@ -124,6 +125,7 @@ func (c *cli) importRecords(s *store.Store, collection, format, keyMode string, 
 		if err := b.Commit(writeOpts); err != nil {
 			return storageErr(err)
 		}
+		batches++
 		_ = b.Close()
 		b = s.NewBatch()
 		clear(seen)
@@ -171,7 +173,7 @@ func (c *cli) importRecords(s *store.Store, collection, format, keyMode string, 
 		err = codec.ReadNDJSONRecords(c.stdin, fields, keySep, add)
 	}
 	if err != nil {
-		return badInputErr(err)
+		return committedInputErr(err, batches)
 	}
 	if err := flush(); err != nil {
 		return err
@@ -337,7 +339,7 @@ func (c *cli) applyRecords(s *store.Store, collection, format string, batchSize,
 		err = codec.ReadFrameApplyRecords(c.stdin, add)
 	}
 	if err != nil {
-		return result, badInputErr(err)
+		return result, committedInputErr(err, result.batches)
 	}
 	if err := flush(); err != nil {
 		return result, err

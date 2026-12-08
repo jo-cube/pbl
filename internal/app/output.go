@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 
 	"github.com/jo-cube/pbl/internal/codec"
@@ -13,7 +14,10 @@ func (c *cli) forInputRecords(inputFormat string, fields []string, sep string, f
 		if len(rec.Key) == 0 {
 			return badInputf("line %d: empty key", rec.Line)
 		}
-		return fn(rec)
+		if err := fn(rec); err != nil {
+			return fmt.Errorf("line %d: %w", rec.Line, err)
+		}
+		return nil
 	}
 	switch inputFormat {
 	case "line":
@@ -46,14 +50,14 @@ func (c *cli) writeJoin(rec codec.Record, value []byte, asField string, missing 
 		obj[asField] = nil
 	} else {
 		if len(value) == 0 {
-			return badInputf("stored value for key %q is not valid JSON", rec.Key)
+			return badInputf("stored value for key %s is not valid JSON", quoteText(string(rec.Key)))
 		}
 		obj[asField] = json.RawMessage(value)
 	}
 	// Marshal validates RawMessages while encoding; input fields are already valid.
 	out, err := json.Marshal(obj)
 	if err != nil {
-		return badInputf("stored value for key %q is not valid JSON", rec.Key)
+		return badInputf("stored value for key %s is not valid JSON", quoteText(string(rec.Key)))
 	}
 	return runtimeWrap(codec.WriteLine(c.stdout, out))
 }
@@ -95,7 +99,7 @@ func (c *cli) writeRecord(key, value []byte, format string, withKey, newline boo
 func (c *cli) handleMissing(policy string, key []byte, format string, withKey bool) error {
 	switch policy {
 	case "error":
-		return notFoundf("not found")
+		return notFoundf("key %s not found", quoteText(string(key)))
 	case "skip":
 		return nil
 	case "null":

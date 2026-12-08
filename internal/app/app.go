@@ -21,7 +21,12 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	cmd.SetIn(stdin)
 	cmd.SetOut(bufferedOut)
 	cmd.SetErr(stderr)
-	err := cmd.Execute()
+	executed, err := cmd.ExecuteC()
+	if err != nil && executed != nil && (exitCode(err) == codeNotFound || exitCode(err) == codeBadInput) {
+		if args := executed.Flags().Args(); len(args) > 0 {
+			err = fmt.Errorf("%s %s: %w", executed.Name(), quoteText(args[0]), err)
+		}
+	}
 	if c.closeErr != nil {
 		err = storageErr(errors.Join(err, c.closeErr))
 	}

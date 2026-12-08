@@ -46,12 +46,12 @@ func (r *LineReader) Next() ([]byte, int64, error) {
 		return nil, r.line, io.EOF
 	}
 	if err != nil && err != io.EOF {
-		return nil, r.line, err
+		return nil, r.line + 1, fmt.Errorf("line %d: %w", r.line+1, err)
 	}
 	r.line++
 	out = TrimLine(out)
 	if len(out) > MaxRecordBytes {
-		return nil, r.line, ErrRecordTooLarge
+		return nil, r.line, fmt.Errorf("line %d: %w", r.line, ErrRecordTooLarge)
 	}
 	return out, r.line, nil
 }
