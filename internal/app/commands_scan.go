@@ -18,10 +18,10 @@ func (c *cli) scanCommand() *cobra.Command {
 
 --prefix, --start (inclusive), and --end (exclusive) select their intersection.
 Omitted range bounds are open. --limit stops after that many matching records.
-Default output is key<TAB>value; --format frame provides lossless export.`,
+Default output is key<TAB>value; --output-format frame provides lossless export.`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateScanOptions(opts); err != nil {
+			if err := validateScanOptions(cmd, opts); err != nil {
 				return err
 			}
 			scanOpts, err := selection.scanOptions(cmd)
@@ -88,7 +88,7 @@ Collection names come from metadata written by pbl, not from scanning physical
 Pebble keys.`,
 		Args: exactArgs(0),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateOneOf("format", format, "line", "ndjson"); err != nil {
+			if err := validateFormat(cmd, "output-format", format, "line", "ndjson"); err != nil {
 				return err
 			}
 			s, err := c.openExisting()
@@ -118,7 +118,7 @@ Pebble keys.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&format, "format", "line", "line|ndjson output")
+	cmd.Flags().StringVarP(&format, "output-format", "o", "line", "line|ndjson output")
 	return cmd
 }
 
@@ -132,7 +132,7 @@ func (c *cli) infoCommand() *cobra.Command {
 The collection count comes from collection metadata, not by scanning data keys.`,
 		Args: exactArgs(0),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateOneOf("format", format, "text", "ndjson"); err != nil {
+			if err := validateFormat(cmd, "output-format", format, "text", "ndjson"); err != nil {
 				return err
 			}
 			s, err := c.openExisting()
@@ -158,7 +158,7 @@ The collection count comes from collection metadata, not by scanning data keys.`
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&format, "format", "text", "text|ndjson output")
+	cmd.Flags().StringVarP(&format, "output-format", "o", "text", "text|ndjson output")
 	return cmd
 }
 
@@ -174,7 +174,7 @@ The default output is stable and small. --raw includes Pebble's raw metrics dump
 for debugging and may change with Pebble releases.`,
 		Args: exactArgs(0),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateOneOf("format", format, "text", "ndjson"); err != nil {
+			if err := validateFormat(cmd, "output-format", format, "text", "ndjson"); err != nil {
 				return err
 			}
 			s, err := c.openExisting()
@@ -200,7 +200,7 @@ for debugging and may change with Pebble releases.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&format, "format", "text", "text|ndjson output")
+	cmd.Flags().StringVarP(&format, "output-format", "o", "text", "text|ndjson output")
 	cmd.Flags().BoolVar(&raw, "raw", false, "include raw Pebble metrics")
 	return cmd
 }

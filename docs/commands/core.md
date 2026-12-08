@@ -41,7 +41,7 @@ metadata before storing the key.
 
 ```text
 pbl get <collection> <key>
-  [--format raw|kv|ndjson]
+  [--output-format raw|kv|ndjson]
   [--with-key]
   [--missing error|skip|null]
   [--no-newline]
@@ -51,7 +51,7 @@ Reads one value. Default output is raw value bytes plus a newline.
 
 Flags:
 
-- `--format`: choose raw value, `key<TAB>value`, or NDJSON output.
+- `--output-format`: choose raw value, `key<TAB>value`, or NDJSON output.
 - `--with-key`: wrap NDJSON output with `_key` and `_value`; requires NDJSON
   format. KV output always includes the key.
 - `--missing`: choose whether missing keys exit 2, emit nothing, or emit null.

@@ -21,13 +21,16 @@ Line input treats each line as a key. NDJSON input reads one or more --key-field
 values from each object. Missing keys are skipped by default.`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateOneOf("input-format", inputFormat, "line", "ndjson"); err != nil {
+			if err := validateFormat(cmd, "input-format", inputFormat, "line", "ndjson"); err != nil {
 				return err
 			}
-			if err := validateOutputFormat(format, withKey, "raw", "kv", "ndjson"); err != nil {
+			if err := validateOutputFormat(cmd, format, withKey, "raw", "kv", "ndjson"); err != nil {
 				return err
 			}
 			if err := validateOneOf("missing", missing, "skip", "null", "error"); err != nil {
+				return err
+			}
+			if err := requireInputFormat(cmd, inputFormat, "ndjson", "key-field", "key-sep"); err != nil {
 				return err
 			}
 			if err := validateNDJSONKeyFields(inputFormat, fields, keySep); err != nil {
@@ -50,8 +53,8 @@ values from each object. Missing keys are skipped by default.`,
 			})
 		},
 	}
-	cmd.Flags().StringVar(&inputFormat, "input-format", "line", "line|ndjson input")
-	cmd.Flags().StringVar(&format, "format", "raw", "raw|kv|ndjson output")
+	cmd.Flags().StringVarP(&inputFormat, "input-format", "i", "line", "line|ndjson input")
+	cmd.Flags().StringVarP(&format, "output-format", "o", "raw", "raw|kv|ndjson output")
 	cmd.Flags().StringVar(&missing, "missing", "skip", "skip|null|error for missing keys")
 	cmd.Flags().BoolVar(&withKey, "with-key", false, "include key wrapper in ndjson output")
 	cmd.Flags().StringArrayVar(&fields, "key-field", nil, "ndjson string key field; repeat for compound keys")
@@ -73,13 +76,16 @@ Line input treats each line as a key. NDJSON input reads one or more --key-field
 values from each object. Success writes no stdout.`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateOneOf("input-format", inputFormat, "line", "ndjson"); err != nil {
+			if err := validateFormat(cmd, "input-format", inputFormat, "line", "ndjson"); err != nil {
 				return err
 			}
 			if err := validateSync(sync); err != nil {
 				return err
 			}
 			if err := validateBatchSize(batchSize); err != nil {
+				return err
+			}
+			if err := requireInputFormat(cmd, inputFormat, "ndjson", "key-field", "key-sep"); err != nil {
 				return err
 			}
 			if err := validateNDJSONKeyFields(inputFormat, fields, keySep); err != nil {
@@ -127,7 +133,7 @@ values from each object. Success writes no stdout.`,
 			return storageWrap(s.FlushBulk())
 		},
 	}
-	cmd.Flags().StringVar(&inputFormat, "input-format", "line", "line|ndjson input")
+	cmd.Flags().StringVarP(&inputFormat, "input-format", "i", "line", "line|ndjson input")
 	cmd.Flags().StringArrayVar(&fields, "key-field", nil, "ndjson string key field; repeat for compound keys")
 	cmd.Flags().StringVar(&keySep, "key-sep", ":", "one-byte compound key separator")
 	cmd.Flags().IntVar(&batchSize, "batch-size", 1000, "max records per batch")
@@ -150,10 +156,13 @@ This includes CRLF input and unterminated final lines. Use --invert to emit
 missing records instead. --missing error fails on the first missing key.`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateOneOf("input-format", inputFormat, "line", "ndjson"); err != nil {
+			if err := validateFormat(cmd, "input-format", inputFormat, "line", "ndjson"); err != nil {
 				return err
 			}
 			if err := validateOneOf("missing", missing, "skip", "error"); err != nil {
+				return err
+			}
+			if err := requireInputFormat(cmd, inputFormat, "ndjson", "key-field", "key-sep"); err != nil {
 				return err
 			}
 			if err := validateNDJSONKeyFields(inputFormat, fields, keySep); err != nil {
@@ -179,7 +188,7 @@ missing records instead. --missing error fails on the first missing key.`,
 			})
 		},
 	}
-	cmd.Flags().StringVar(&inputFormat, "input-format", "line", "line|ndjson input")
+	cmd.Flags().StringVarP(&inputFormat, "input-format", "i", "line", "line|ndjson input")
 	cmd.Flags().StringArrayVar(&fields, "key-field", nil, "ndjson string key field; repeat for compound keys")
 	cmd.Flags().StringVar(&keySep, "key-sep", ":", "one-byte compound key separator")
 	cmd.Flags().BoolVar(&invert, "invert", false, "pass missing records")

@@ -30,7 +30,7 @@ contract, global flags, formats, and exit codes, see [../cli.md](../cli.md).
 ## Formats
 
 `raw` is a value without a key wrapper. `get` adds a newline unless
-`--no-newline` is set. `scan --format raw` concatenates values without added
+`--no-newline` is set. `scan --output-format raw` concatenates values without added
 newlines.
 
 `line` is one input record per line.

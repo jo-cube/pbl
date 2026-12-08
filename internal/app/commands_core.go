@@ -90,12 +90,12 @@ func (c *cli) getCommand() *cobra.Command {
 		Short: "Read a value",
 		Long: `Read one key from a collection.
 
-Default output is the raw value plus a newline. Use --format when downstream
+Default output is the raw value plus a newline. Use --output-format when downstream
 tools need key/value or NDJSON output. Missing keys exit 2 by default; --missing
 can skip them or emit a null-shaped record instead.`,
 		Args: collectionKeyArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateOutputFormat(format, withKey, "raw", "kv", "ndjson"); err != nil {
+			if err := validateOutputFormat(cmd, format, withKey, "raw", "kv", "ndjson"); err != nil {
 				return err
 			}
 			if err := validateOneOf("missing", missing, "error", "skip", "null"); err != nil {
@@ -117,7 +117,7 @@ can skip them or emit a null-shaped record instead.`,
 			return c.writeRecord(key, value, format, withKey, !noNewline)
 		},
 	}
-	cmd.Flags().StringVar(&format, "format", "raw", "raw|kv|ndjson output")
+	cmd.Flags().StringVarP(&format, "output-format", "o", "raw", "raw|kv|ndjson output")
 	cmd.Flags().BoolVar(&withKey, "with-key", false, "include key wrapper in ndjson output")
 	cmd.Flags().StringVar(&missing, "missing", "error", "error|skip|null for missing keys")
 	cmd.Flags().BoolVar(&noNewline, "no-newline", false, "suppress raw output newline")

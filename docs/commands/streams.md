@@ -7,7 +7,7 @@ pbl get-many <collection>
   [--input-format line|ndjson]
   [--key-field <field>]
   [--key-sep <sep>]
-  [--format raw|kv|ndjson]
+  [--output-format raw|kv|ndjson]
   [--with-key]
   [--missing skip|null|error]
 ```

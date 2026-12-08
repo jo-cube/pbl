@@ -3,7 +3,7 @@
 ## collections
 
 ```text
-pbl collections [--format line|ndjson]
+pbl collections [--output-format line|ndjson]
 ```
 
 Lists collection names.
@@ -14,7 +14,7 @@ keys.
 ## info
 
 ```text
-pbl info [--format text|ndjson]
+pbl info [--output-format text|ndjson]
 ```
 
 Shows pbl database metadata: path, storage format version, collection count, and
@@ -28,7 +28,7 @@ Behind the scenes: this reads pbl metadata records from the Pebble directory.
 ## stats
 
 ```text
-pbl stats [--format text|ndjson] [--raw]
+pbl stats [--output-format text|ndjson] [--raw]
 ```
 
 Shows storage metrics. NDJSON uses `path` and `disk_used`. `--raw` appends

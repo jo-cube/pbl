@@ -17,7 +17,7 @@ func (c *cli) importCommand() *cobra.Command {
 	var sync syncOptions
 	var ignoreDup, failDup bool
 	cmd := &cobra.Command{
-		Use:   "import <collection> --format <format>",
+		Use:   "import <collection> --input-format <format>",
 		Short: "Import records from stdin",
 		Long: `Import records from stdin into a collection.
 
@@ -28,10 +28,26 @@ is set.`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if format == "" {
-				return usagef("usage: pbl import <collection> --format <format>")
+				return usagef("import: --input-format is required")
 			}
-			if err := validateOneOf("format", format, "kv", "line", "ndjson", "raw"); err != nil {
+			if err := validateFormat(cmd, "input-format", format, "kv", "line", "ndjson", "raw"); err != nil {
 				return err
+			}
+			if err := requireInputFormat(cmd, format, "ndjson", "key-field", "key-sep"); err != nil {
+				return err
+			}
+			if err := requireInputFormat(cmd, format, "line", "key-mode"); err != nil {
+				return err
+			}
+			if err := requireInputFormat(cmd, format, "raw", "key"); err != nil {
+				return err
+			}
+			if format == "raw" {
+				for _, flag := range []string{"batch-size", "batch-bytes"} {
+					if cmd.Flags().Changed(flag) {
+						return usagef("import: --%s requires --input-format kv, line or ndjson", flag)
+					}
+				}
 			}
 			if err := validateOneOf("key-mode", keyMode, "value", "line-number"); err != nil {
 				return err
@@ -100,7 +116,7 @@ is set.`,
 			}
 		},
 	}
-	cmd.Flags().StringVar(&format, "format", "", "kv|line|ndjson|raw input")
+	cmd.Flags().StringVarP(&format, "input-format", "i", "", "kv|line|ndjson|raw input")
 	cmd.Flags().StringVar(&keyMode, "key-mode", "value", "value|line-number key mode for line input")
 	cmd.Flags().StringVar(&key, "key", "", "key for raw input")
 	cmd.Flags().StringVar(&keySep, "key-sep", ":", "one-byte compound key separator")
@@ -187,7 +203,7 @@ func (c *cli) applyCommand() *cobra.Command {
 	var sync syncOptions
 	var stats, bloomFilter bool
 	cmd := &cobra.Command{
-		Use:   "apply <collection> --format <format>",
+		Use:   "apply <collection> --input-format <format>",
 		Short: "Apply put/delete records from stdin",
 		Long: `Apply an ordered stream of puts and deletes to a collection.
 
@@ -199,9 +215,9 @@ definitely absent from the collection.`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if format == "" {
-				return usagef("usage: pbl apply <collection> --format <format>")
+				return usagef("apply: --input-format is required")
 			}
-			if err := validateOneOf("format", format, "kcat", "frame"); err != nil {
+			if err := validateFormat(cmd, "input-format", format, "kcat", "frame"); err != nil {
 				return err
 			}
 			if err := validateSync(sync); err != nil {
@@ -265,7 +281,7 @@ definitely absent from the collection.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&format, "format", "", "kcat|frame input")
+	cmd.Flags().StringVarP(&format, "input-format", "i", "", "kcat|frame input")
 	cmd.Flags().IntVar(&batchSize, "batch-size", 1000, "max records per batch")
 	cmd.Flags().StringVar(&batchBytesText, "batch-bytes", "4MB", "approx bytes per batch")
 	cmd.Flags().BoolVar(&stats, "stats", false, "write ingest stats to stderr")

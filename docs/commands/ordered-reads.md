@@ -6,7 +6,7 @@
 pbl scan <collection>
   [--prefix <prefix>] [--start <start>] [--end <end>]
   [--reverse] [--limit <n>]
-  [--format kv|ndjson|raw|frame]
+  [--output-format kv|ndjson|raw|frame]
   [--keys-only|--values-only] [--with-key]
 ```
 
@@ -29,11 +29,11 @@ Output choices:
 
 - Default `kv`: `key<TAB>value` followed by a newline.
 - `--keys-only` or `--values-only`: one key or value per line, using `kv` format.
-- `--format ndjson`: validate stored JSON and emit one JSON value per line.
-- `--format ndjson --with-key`: wrap each value as `{"_key":...,"_value":...}`.
+- `--output-format ndjson`: validate stored JSON and emit one JSON value per line.
+- `--output-format ndjson --with-key`: wrap each value as `{"_key":...,"_value":...}`.
   Numeric literals retain their precision; object member order is not a contract.
-- `--format raw`: concatenate value bytes without separators or added newlines.
-- `--format frame`: binary-safe put records containing both key and value.
+- `--output-format raw`: concatenate value bytes without separators or added newlines.
+- `--output-format frame`: binary-safe put records containing both key and value.
 
 `--keys-only` and `--values-only` cannot be combined with another format.
 `--with-key` requires NDJSON. Use frame format for arbitrary bytes; line and KV
@@ -61,7 +61,7 @@ stored or estimated.
 
 ```sh
 # The latest ten events for one user, assuming sortable timestamps in the keys.
-pbl scan events --prefix 'u123:' --reverse --limit 10 --format ndjson
+pbl scan events --prefix 'u123:' --reverse --limit 10 --output-format ndjson
 
 # Events for one user from January onward.
 pbl scan events --prefix 'u123:' --start 'u123:2026-01-01'
@@ -70,6 +70,6 @@ pbl scan events --prefix 'u123:' --start 'u123:2026-01-01'
 pbl count events --prefix 'u123:' --end 'u123:2026-02-01'
 
 # Lossless export and restore, including binary keys and values.
-pbl scan artifacts --format frame > artifacts.frame
-pbl apply restored --format frame < artifacts.frame
+pbl scan artifacts --output-format frame > artifacts.frame
+pbl apply restored --input-format frame < artifacts.frame
 ```

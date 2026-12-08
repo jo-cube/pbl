@@ -25,7 +25,7 @@ func TestApplyDuplicateBatchFailureBoundaries(t *testing.T) {
 				} else {
 					input.WriteString("D 3\nkeyP 3 9\nkeyshort")
 				}
-				args := []string{"apply", "users", "--format", format, "--batch-size", "128", "--batch-bytes", "4MB", "--sync"}
+				args := []string{"apply", "users", "--input-format", format, "--batch-size", "128", "--batch-bytes", "4MB", "--sync"}
 				if filter {
 					args = append(args, "--bloom-filter", "--expected-key-count", "1")
 				}
@@ -49,7 +49,7 @@ func TestImportReplacementBatchFailureBoundary(t *testing.T) {
 		fmt.Fprintf(&input, "key\tvalue-%d\n", i)
 	}
 	input.WriteString("key\tpending\ninvalid\n")
-	out, stderr, code := run(t, db, input.String(), "import", "users", "--format", "kv", "--batch-size", "128")
+	out, stderr, code := run(t, db, input.String(), "import", "users", "--input-format", "kv", "--batch-size", "128")
 	if code != 4 || out != "" || stderr == "" {
 		t.Fatalf("import out=%q err=%q code=%d", out, stderr, code)
 	}

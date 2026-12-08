@@ -26,12 +26,12 @@ steps through a file, so their database opens happen in sequence:
 
 ```sh
 set -o pipefail
-pbl scan users --format kv > users.tsv &&
-  pbl import users-copy --format kv < users.tsv
+pbl scan users --output-format kv > users.tsv &&
+  pbl import users-copy --input-format kv < users.tsv
 ```
 
 In Bash or Zsh, `set -o pipefail` makes a pipeline fail when any step fails.
-Without it, `pbl scan A | pbl import B --format kv` can report success: `scan`
+Without it, `pbl scan A | pbl import B --input-format kv` can report success: `scan`
 fails to open the busy database while `import` exits 0 after receiving no records.
 Staging avoids competing opens; `pipefail` exposes upstream failures in pipelines.
 
@@ -40,7 +40,7 @@ Staging avoids competing opens; `pipefail` exposes upstream failures in pipeline
 Import tab-separated rows:
 
 ```sh
-printf 'u2\tGrace\nu1\tAda\n' | pbl import names --format kv
+printf 'u2\tGrace\nu1\tAda\n' | pbl import names --input-format kv
 ```
 
 Scan returns records ordered by key:
@@ -78,7 +78,7 @@ Use `--missing null` when downstream tools need one output record per input key.
 Store each line as both key and value:
 
 ```sh
-cat blocked_ids.txt | pbl import blocked --format line --key-mode value
+cat blocked_ids.txt | pbl import blocked --input-format line --key-mode value
 ```
 
 Keep only records that exist in the set:
@@ -98,7 +98,7 @@ cat incoming_ids.txt | pbl exists blocked --invert
 Import JSON objects keyed by a field:
 
 ```sh
-cat users.ndjson | pbl import users --format ndjson --key-field id
+cat users.ndjson | pbl import users --input-format ndjson --key-field id
 ```
 
 Join JSON events with stored user objects:
@@ -126,7 +126,7 @@ contains `:`.
 
 ```sh
 cat events.ndjson \
-  | pbl import events --format ndjson --key-field user_id --key-field ts
+  | pbl import events --input-format ndjson --key-field user_id --key-field ts
 ```
 
 Scan one user's prefix:
@@ -144,7 +144,7 @@ pbl scan events --start 'u123:2026-01-01' --end 'u123:2026-02-01'
 Read the latest ten events for that user without scanning the whole collection:
 
 ```sh
-pbl scan events --prefix 'u123:' --reverse --limit 10 --format ndjson
+pbl scan events --prefix 'u123:' --reverse --limit 10 --output-format ndjson
 ```
 
 Prefix and range bounds can be combined. Either range bound may be omitted:
@@ -156,7 +156,7 @@ pbl count events --prefix 'u123:' --end 'u123:2026-02-01'
 
 Count visits matching keys without fetching values. It counts records correctly
 regardless of newlines inside keys. Use `--values-only` to emit one value per line,
-or `--format raw` to concatenate values without separators.
+or `--output-format raw` to concatenate values without separators.
 
 For compound joins, repeat `--on` in the same order as the import key fields:
 
@@ -169,7 +169,7 @@ cat requests.ndjson | pbl join events --on user_id --on ts --as event
 Use `raw` for one opaque value under one key:
 
 ```sh
-cat payload.bin | pbl import artifacts --format raw --key build.tar
+cat payload.bin | pbl import artifacts --input-format raw --key build.tar
 pbl get artifacts build.tar --no-newline > build.tar
 ```
 
@@ -183,8 +183,8 @@ and values each have an independent 64 MiB limit.
 Use frame format to preserve arbitrary key and value bytes:
 
 ```sh
-pbl scan artifacts --format frame > artifacts.frame
-pbl apply artifacts-restored --format frame < artifacts.frame
+pbl scan artifacts --output-format frame > artifacts.frame
+pbl apply artifacts-restored --input-format frame < artifacts.frame
 ```
 
 ## Compacted Streams
@@ -193,7 +193,7 @@ Apply a compacted Kafka topic through `kcat`:
 
 ```sh
 kcat -C -b "$BROKERS" -t "$TOPIC" -o beginning -e -f '%k\t%S\t%s\n' \
-  | pbl apply users --format kcat --batch-size 5000 --batch-bytes 32MB
+  | pbl apply users --input-format kcat --batch-size 5000 --batch-bytes 32MB
 ```
 
 Payload length `-1` deletes the key. Payload length `0` stores an empty value.
@@ -203,7 +203,7 @@ deletes for keys definitely absent from the collection:
 
 ```sh
 kcat -C -b "$BROKERS" -t "$TOPIC" -o beginning -e -f '%k\t%S\t%s\n' \
-  | pbl apply users --format kcat --bloom-filter \
+  | pbl apply users --input-format kcat --bloom-filter \
       --expected-key-count 800M --batch-size 5000 --batch-bytes 32MB
 ```
 

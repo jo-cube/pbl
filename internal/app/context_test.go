@@ -55,17 +55,17 @@ func TestCLIContextualErrors(t *testing.T) {
 		},
 		{
 			name: "uncommitted import", input: "a\tA\nbroken\n",
-			args:   []string{"import", "users", "--format", "kv"},
+			args:   []string{"import", "users", "--input-format", "kv"},
 			stderr: "pbl: import \"users\": line 2: missing tab\n", code: 4,
 		},
 		{
 			name: "one committed batch", input: "a\tA\nbroken\n",
-			args:   []string{"import", "users", "--format", "kv", "--batch-size", "1"},
+			args:   []string{"import", "users", "--input-format", "kv", "--batch-size", "1"},
 			stderr: "pbl: import \"users\": line 2: missing tab; 1 batch already committed\n", code: 4,
 		},
 		{
 			name: "two committed batches", input: "a\tA\nb\tB\nbroken\n",
-			args:   []string{"import", "users", "--format", "kv", "--batch-size", "1"},
+			args:   []string{"import", "users", "--input-format", "kv", "--batch-size", "1"},
 			stderr: "pbl: import \"users\": line 3: missing tab; 2 batches already committed\n", code: 4,
 		},
 		{
@@ -75,7 +75,7 @@ func TestCLIContextualErrors(t *testing.T) {
 		},
 		{
 			name: "committed apply", input: "P 1 1\naAbroken\n",
-			args:   []string{"apply", "users", "--format", "frame", "--batch-size", "1"},
+			args:   []string{"apply", "users", "--input-format", "frame", "--batch-size", "1"},
 			stderr: "pbl: apply \"users\": record 2: unknown operation; 1 batch already committed\n", code: 4,
 		},
 	}
@@ -102,9 +102,9 @@ func TestCLIInputReadErrorContext(t *testing.T) {
 		input, command string
 		args           []string
 	}{
-		{"a\tA\n", "import", []string{"import", "users", "--format", "kv", "--batch-size", "1"}},
-		{"{\"id\":\"a\"}\n", "import", []string{"import", "users", "--format", "ndjson", "--key-field", "id", "--batch-size", "1"}},
-		{"a\n", "import", []string{"import", "users", "--format", "line", "--batch-size", "1"}},
+		{"a\tA\n", "import", []string{"import", "users", "--input-format", "kv", "--batch-size", "1"}},
+		{"{\"id\":\"a\"}\n", "import", []string{"import", "users", "--input-format", "ndjson", "--key-field", "id", "--batch-size", "1"}},
+		{"a\n", "import", []string{"import", "users", "--input-format", "line", "--batch-size", "1"}},
 		{"absent\n", "get-many", []string{"get-many", "users"}},
 	}
 	for _, tc := range cases {

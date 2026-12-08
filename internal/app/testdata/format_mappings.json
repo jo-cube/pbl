@@ -1,0 +1,1173 @@
+[
+  {
+    "name": "get default",
+    "old": [
+      "get",
+      "users",
+      "a"
+    ],
+    "directional": [
+      "get",
+      "users",
+      "a"
+    ],
+    "args": [
+      "get",
+      "users",
+      "a"
+    ],
+    "stdin": "",
+    "verify": null,
+    "want": "1\n",
+    "want_stored": ""
+  },
+  {
+    "name": "get line",
+    "old": [
+      "get",
+      "users",
+      "a",
+      "--format",
+      "raw"
+    ],
+    "directional": [
+      "get",
+      "users",
+      "a",
+      "--output-format",
+      "raw"
+    ],
+    "args": [
+      "get",
+      "users",
+      "a",
+      "-o",
+      "line"
+    ],
+    "stdin": "",
+    "verify": null,
+    "want": "1\n",
+    "want_stored": ""
+  },
+  {
+    "name": "get kv",
+    "old": [
+      "get",
+      "users",
+      "a",
+      "--format",
+      "kv"
+    ],
+    "directional": [
+      "get",
+      "users",
+      "a",
+      "--output-format",
+      "kv"
+    ],
+    "args": [
+      "get",
+      "users",
+      "a",
+      "-o",
+      "kv"
+    ],
+    "stdin": "",
+    "verify": null,
+    "want": "a\t1\n",
+    "want_stored": ""
+  },
+  {
+    "name": "get ndjson",
+    "old": [
+      "get",
+      "users",
+      "a",
+      "--format",
+      "ndjson"
+    ],
+    "directional": [
+      "get",
+      "users",
+      "a",
+      "--output-format",
+      "ndjson"
+    ],
+    "args": [
+      "get",
+      "users",
+      "a",
+      "-o",
+      "ndjson"
+    ],
+    "stdin": "",
+    "verify": null,
+    "want": "1\n",
+    "want_stored": ""
+  },
+  {
+    "name": "get keyed",
+    "old": [
+      "get",
+      "users",
+      "a",
+      "--format",
+      "ndjson",
+      "--with-key"
+    ],
+    "directional": [
+      "get",
+      "users",
+      "a",
+      "--output-format",
+      "ndjson",
+      "--with-key"
+    ],
+    "args": [
+      "get",
+      "users",
+      "a",
+      "--output-format",
+      "keyed-ndjson"
+    ],
+    "stdin": "",
+    "verify": null,
+    "want": "{\"_key\":\"a\",\"_value\":1}\n",
+    "want_stored": ""
+  },
+  {
+    "name": "get raw",
+    "old": [
+      "get",
+      "users",
+      "a",
+      "--no-newline"
+    ],
+    "directional": [
+      "get",
+      "users",
+      "a",
+      "--no-newline"
+    ],
+    "args": [
+      "get",
+      "users",
+      "a",
+      "-o",
+      "raw"
+    ],
+    "stdin": "",
+    "verify": null,
+    "want": "1",
+    "want_stored": ""
+  },
+  {
+    "name": "get-many default",
+    "old": [
+      "get-many",
+      "users"
+    ],
+    "directional": [
+      "get-many",
+      "users"
+    ],
+    "args": [
+      "get-many",
+      "users"
+    ],
+    "stdin": "b\na\n",
+    "verify": null,
+    "want": "2\n1\n",
+    "want_stored": ""
+  },
+  {
+    "name": "get-many line",
+    "old": [
+      "get-many",
+      "users",
+      "--format",
+      "raw"
+    ],
+    "directional": [
+      "get-many",
+      "users",
+      "--output-format",
+      "raw"
+    ],
+    "args": [
+      "get-many",
+      "users",
+      "-o",
+      "line"
+    ],
+    "stdin": "b\na\n",
+    "verify": null,
+    "want": "2\n1\n",
+    "want_stored": ""
+  },
+  {
+    "name": "get-many kv",
+    "old": [
+      "get-many",
+      "users",
+      "--format",
+      "kv"
+    ],
+    "directional": [
+      "get-many",
+      "users",
+      "--output-format",
+      "kv"
+    ],
+    "args": [
+      "get-many",
+      "users",
+      "-o",
+      "kv"
+    ],
+    "stdin": "b\na\n",
+    "verify": null,
+    "want": "b\t2\na\t1\n",
+    "want_stored": ""
+  },
+  {
+    "name": "get-many ndjson",
+    "old": [
+      "get-many",
+      "users",
+      "--format",
+      "ndjson"
+    ],
+    "directional": [
+      "get-many",
+      "users",
+      "--output-format",
+      "ndjson"
+    ],
+    "args": [
+      "get-many",
+      "users",
+      "-o",
+      "ndjson"
+    ],
+    "stdin": "b\na\n",
+    "verify": null,
+    "want": "2\n1\n",
+    "want_stored": ""
+  },
+  {
+    "name": "get-many keyed",
+    "old": [
+      "get-many",
+      "users",
+      "--format",
+      "ndjson",
+      "--with-key"
+    ],
+    "directional": [
+      "get-many",
+      "users",
+      "--output-format",
+      "ndjson",
+      "--with-key"
+    ],
+    "args": [
+      "get-many",
+      "users",
+      "--output-format",
+      "keyed-ndjson"
+    ],
+    "stdin": "b\na\n",
+    "verify": null,
+    "want": "{\"_key\":\"b\",\"_value\":2}\n{\"_key\":\"a\",\"_value\":1}\n",
+    "want_stored": ""
+  },
+  {
+    "name": "scan default",
+    "old": [
+      "scan",
+      "users"
+    ],
+    "directional": [
+      "scan",
+      "users"
+    ],
+    "args": [
+      "scan",
+      "users"
+    ],
+    "stdin": "",
+    "verify": null,
+    "want": "a\t1\nb\t2\n",
+    "want_stored": ""
+  },
+  {
+    "name": "scan kv",
+    "old": [
+      "scan",
+      "users",
+      "--format",
+      "kv"
+    ],
+    "directional": [
+      "scan",
+      "users",
+      "--output-format",
+      "kv"
+    ],
+    "args": [
+      "scan",
+      "users",
+      "-o",
+      "kv"
+    ],
+    "stdin": "",
+    "verify": null,
+    "want": "a\t1\nb\t2\n",
+    "want_stored": ""
+  },
+  {
+    "name": "scan raw",
+    "old": [
+      "scan",
+      "users",
+      "--format",
+      "raw"
+    ],
+    "directional": [
+      "scan",
+      "users",
+      "--output-format",
+      "raw"
+    ],
+    "args": [
+      "scan",
+      "users",
+      "-o",
+      "raw"
+    ],
+    "stdin": "",
+    "verify": null,
+    "want": "12",
+    "want_stored": ""
+  },
+  {
+    "name": "scan ndjson",
+    "old": [
+      "scan",
+      "users",
+      "--format",
+      "ndjson"
+    ],
+    "directional": [
+      "scan",
+      "users",
+      "--output-format",
+      "ndjson"
+    ],
+    "args": [
+      "scan",
+      "users",
+      "-o",
+      "ndjson"
+    ],
+    "stdin": "",
+    "verify": null,
+    "want": "1\n2\n",
+    "want_stored": ""
+  },
+  {
+    "name": "scan frame",
+    "old": [
+      "scan",
+      "users",
+      "--format",
+      "frame"
+    ],
+    "directional": [
+      "scan",
+      "users",
+      "--output-format",
+      "frame"
+    ],
+    "args": [
+      "scan",
+      "users",
+      "-o",
+      "frame"
+    ],
+    "stdin": "",
+    "verify": null,
+    "want": "P 1 1\na1P 1 1\nb2",
+    "want_stored": ""
+  },
+  {
+    "name": "scan keyed",
+    "old": [
+      "scan",
+      "users",
+      "--format",
+      "ndjson",
+      "--with-key"
+    ],
+    "directional": [
+      "scan",
+      "users",
+      "--output-format",
+      "ndjson",
+      "--with-key"
+    ],
+    "args": [
+      "scan",
+      "users",
+      "--output-format",
+      "keyed-ndjson"
+    ],
+    "stdin": "",
+    "verify": null,
+    "want": "{\"_key\":\"a\",\"_value\":1}\n{\"_key\":\"b\",\"_value\":2}\n",
+    "want_stored": ""
+  },
+  {
+    "name": "scan keys",
+    "old": [
+      "scan",
+      "users",
+      "--keys-only"
+    ],
+    "directional": [
+      "scan",
+      "users",
+      "--keys-only"
+    ],
+    "args": [
+      "scan",
+      "users",
+      "-o",
+      "keys"
+    ],
+    "stdin": "",
+    "verify": null,
+    "want": "a\nb\n",
+    "want_stored": ""
+  },
+  {
+    "name": "scan line",
+    "old": [
+      "scan",
+      "users",
+      "--values-only"
+    ],
+    "directional": [
+      "scan",
+      "users",
+      "--values-only"
+    ],
+    "args": [
+      "scan",
+      "users",
+      "-o",
+      "line"
+    ],
+    "stdin": "",
+    "verify": null,
+    "want": "1\n2\n",
+    "want_stored": ""
+  },
+  {
+    "name": "get null line",
+    "old": [
+      "get",
+      "users",
+      "missing",
+      "--format",
+      "raw",
+      "--missing",
+      "null"
+    ],
+    "directional": [
+      "get",
+      "users",
+      "missing",
+      "--output-format",
+      "raw",
+      "--missing",
+      "null"
+    ],
+    "args": [
+      "get",
+      "users",
+      "missing",
+      "-o",
+      "line",
+      "--missing",
+      "null"
+    ],
+    "stdin": "",
+    "verify": null,
+    "want": "null\n",
+    "want_stored": ""
+  },
+  {
+    "name": "get null kv",
+    "old": [
+      "get",
+      "users",
+      "missing",
+      "--format",
+      "kv",
+      "--missing",
+      "null"
+    ],
+    "directional": [
+      "get",
+      "users",
+      "missing",
+      "--output-format",
+      "kv",
+      "--missing",
+      "null"
+    ],
+    "args": [
+      "get",
+      "users",
+      "missing",
+      "-o",
+      "kv",
+      "--missing",
+      "null"
+    ],
+    "stdin": "",
+    "verify": null,
+    "want": "missing\tnull\n",
+    "want_stored": ""
+  },
+  {
+    "name": "get null ndjson",
+    "old": [
+      "get",
+      "users",
+      "missing",
+      "--format",
+      "ndjson",
+      "--missing",
+      "null"
+    ],
+    "directional": [
+      "get",
+      "users",
+      "missing",
+      "--output-format",
+      "ndjson",
+      "--missing",
+      "null"
+    ],
+    "args": [
+      "get",
+      "users",
+      "missing",
+      "-o",
+      "ndjson",
+      "--missing",
+      "null"
+    ],
+    "stdin": "",
+    "verify": null,
+    "want": "null\n",
+    "want_stored": ""
+  },
+  {
+    "name": "get null keyed",
+    "old": [
+      "get",
+      "users",
+      "missing",
+      "--format",
+      "ndjson",
+      "--with-key",
+      "--missing",
+      "null"
+    ],
+    "directional": [
+      "get",
+      "users",
+      "missing",
+      "--output-format",
+      "ndjson",
+      "--with-key",
+      "--missing",
+      "null"
+    ],
+    "args": [
+      "get",
+      "users",
+      "missing",
+      "-o",
+      "keyed-ndjson",
+      "--missing",
+      "null"
+    ],
+    "stdin": "",
+    "verify": null,
+    "want": "{\"_key\":\"missing\",\"_value\":null}\n",
+    "want_stored": ""
+  },
+  {
+    "name": "get-many null line",
+    "old": [
+      "get-many",
+      "users",
+      "--format",
+      "raw",
+      "--missing",
+      "null"
+    ],
+    "directional": [
+      "get-many",
+      "users",
+      "--output-format",
+      "raw",
+      "--missing",
+      "null"
+    ],
+    "args": [
+      "get-many",
+      "users",
+      "-o",
+      "line",
+      "--missing",
+      "null"
+    ],
+    "stdin": "missing\n",
+    "verify": null,
+    "want": "null\n",
+    "want_stored": ""
+  },
+  {
+    "name": "get-many null kv",
+    "old": [
+      "get-many",
+      "users",
+      "--format",
+      "kv",
+      "--missing",
+      "null"
+    ],
+    "directional": [
+      "get-many",
+      "users",
+      "--output-format",
+      "kv",
+      "--missing",
+      "null"
+    ],
+    "args": [
+      "get-many",
+      "users",
+      "-o",
+      "kv",
+      "--missing",
+      "null"
+    ],
+    "stdin": "missing\n",
+    "verify": null,
+    "want": "missing\tnull\n",
+    "want_stored": ""
+  },
+  {
+    "name": "get-many null ndjson",
+    "old": [
+      "get-many",
+      "users",
+      "--format",
+      "ndjson",
+      "--missing",
+      "null"
+    ],
+    "directional": [
+      "get-many",
+      "users",
+      "--output-format",
+      "ndjson",
+      "--missing",
+      "null"
+    ],
+    "args": [
+      "get-many",
+      "users",
+      "-o",
+      "ndjson",
+      "--missing",
+      "null"
+    ],
+    "stdin": "missing\n",
+    "verify": null,
+    "want": "null\n",
+    "want_stored": ""
+  },
+  {
+    "name": "get-many null keyed",
+    "old": [
+      "get-many",
+      "users",
+      "--format",
+      "ndjson",
+      "--with-key",
+      "--missing",
+      "null"
+    ],
+    "directional": [
+      "get-many",
+      "users",
+      "--output-format",
+      "ndjson",
+      "--with-key",
+      "--missing",
+      "null"
+    ],
+    "args": [
+      "get-many",
+      "users",
+      "-o",
+      "keyed-ndjson",
+      "--missing",
+      "null"
+    ],
+    "stdin": "missing\n",
+    "verify": null,
+    "want": "{\"_key\":\"missing\",\"_value\":null}\n",
+    "want_stored": ""
+  },
+  {
+    "name": "collections line",
+    "old": [
+      "collections",
+      "--format",
+      "line"
+    ],
+    "directional": [
+      "collections",
+      "--output-format",
+      "line"
+    ],
+    "args": [
+      "collections",
+      "-o",
+      "line"
+    ],
+    "stdin": "",
+    "verify": null,
+    "want": "users\n",
+    "want_stored": ""
+  },
+  {
+    "name": "collections ndjson",
+    "old": [
+      "collections",
+      "--format",
+      "ndjson"
+    ],
+    "directional": [
+      "collections",
+      "--output-format",
+      "ndjson"
+    ],
+    "args": [
+      "collections",
+      "-o",
+      "ndjson"
+    ],
+    "stdin": "",
+    "verify": null,
+    "want": "{\"name\":\"users\"}\n",
+    "want_stored": ""
+  },
+  {
+    "name": "import kv",
+    "old": [
+      "import",
+      "target",
+      "--format",
+      "kv"
+    ],
+    "directional": [
+      "import",
+      "target",
+      "--input-format",
+      "kv"
+    ],
+    "args": [
+      "import",
+      "target",
+      "-i",
+      "kv"
+    ],
+    "stdin": "x\t1\n",
+    "verify": [
+      "scan",
+      "target"
+    ],
+    "want": "",
+    "want_stored": "x\t1\n"
+  },
+  {
+    "name": "import line",
+    "old": [
+      "import",
+      "target",
+      "--format",
+      "line"
+    ],
+    "directional": [
+      "import",
+      "target",
+      "--input-format",
+      "line"
+    ],
+    "args": [
+      "import",
+      "target",
+      "-i",
+      "line"
+    ],
+    "stdin": "x\n",
+    "verify": [
+      "scan",
+      "target"
+    ],
+    "want": "",
+    "want_stored": "x\tx\n"
+  },
+  {
+    "name": "import line numbers",
+    "old": [
+      "import",
+      "target",
+      "--format",
+      "line",
+      "--key-mode",
+      "line-number"
+    ],
+    "directional": [
+      "import",
+      "target",
+      "--input-format",
+      "line",
+      "--key-mode",
+      "line-number"
+    ],
+    "args": [
+      "import",
+      "target",
+      "-i",
+      "line",
+      "--key-mode",
+      "line-number"
+    ],
+    "stdin": "x\n",
+    "verify": [
+      "scan",
+      "target"
+    ],
+    "want": "",
+    "want_stored": "1\tx\n"
+  },
+  {
+    "name": "import ndjson",
+    "old": [
+      "import",
+      "target",
+      "--format",
+      "ndjson",
+      "--key-field",
+      "id"
+    ],
+    "directional": [
+      "import",
+      "target",
+      "--input-format",
+      "ndjson",
+      "--key-field",
+      "id"
+    ],
+    "args": [
+      "import",
+      "target",
+      "-i",
+      "ndjson",
+      "--key-field",
+      "id"
+    ],
+    "stdin": "{\"id\":\"x\",\"n\":1}\n",
+    "verify": [
+      "scan",
+      "target"
+    ],
+    "want": "",
+    "want_stored": "x\t{\"id\":\"x\",\"n\":1}\n"
+  },
+  {
+    "name": "import raw",
+    "old": [
+      "import",
+      "target",
+      "--format",
+      "raw",
+      "--key",
+      "x"
+    ],
+    "directional": [
+      "import",
+      "target",
+      "--input-format",
+      "raw",
+      "--key",
+      "x"
+    ],
+    "args": [
+      "import",
+      "target",
+      "-i",
+      "raw",
+      "--key",
+      "x"
+    ],
+    "stdin": "\u0000\nÿ",
+    "verify": [
+      "scan",
+      "target"
+    ],
+    "want": "",
+    "want_stored": "x\t\u0000\nÿ\n"
+  },
+  {
+    "name": "apply kcat",
+    "old": [
+      "apply",
+      "target",
+      "--format",
+      "kcat"
+    ],
+    "directional": [
+      "apply",
+      "target",
+      "--input-format",
+      "kcat"
+    ],
+    "args": [
+      "apply",
+      "target",
+      "-i",
+      "kcat"
+    ],
+    "stdin": "x\t1\t1\n",
+    "verify": [
+      "scan",
+      "target"
+    ],
+    "want": "",
+    "want_stored": "x\t1\n"
+  },
+  {
+    "name": "apply frame",
+    "old": [
+      "apply",
+      "target",
+      "--format",
+      "frame"
+    ],
+    "directional": [
+      "apply",
+      "target",
+      "--input-format",
+      "frame"
+    ],
+    "args": [
+      "apply",
+      "target",
+      "-i",
+      "frame"
+    ],
+    "stdin": "P 1 1\nx1",
+    "verify": [
+      "scan",
+      "target"
+    ],
+    "want": "",
+    "want_stored": "x\t1\n"
+  },
+  {
+    "name": "get-many input line",
+    "old": [
+      "get-many",
+      "users",
+      "--input-format",
+      "line"
+    ],
+    "directional": [
+      "get-many",
+      "users",
+      "--input-format",
+      "line"
+    ],
+    "args": [
+      "get-many",
+      "users",
+      "-i",
+      "line"
+    ],
+    "stdin": "b\na\n",
+    "verify": null,
+    "want": "2\n1\n",
+    "want_stored": ""
+  },
+  {
+    "name": "get-many input ndjson",
+    "old": [
+      "get-many",
+      "users",
+      "--input-format",
+      "ndjson",
+      "--key-field",
+      "id"
+    ],
+    "directional": [
+      "get-many",
+      "users",
+      "--input-format",
+      "ndjson",
+      "--key-field",
+      "id"
+    ],
+    "args": [
+      "get-many",
+      "users",
+      "-i",
+      "ndjson",
+      "--key-field",
+      "id"
+    ],
+    "stdin": "{\"id\":\"b\"}\n{\"id\":\"a\"}\n",
+    "verify": null,
+    "want": "2\n1\n",
+    "want_stored": ""
+  },
+  {
+    "name": "del-many input line",
+    "old": [
+      "del-many",
+      "users",
+      "--input-format",
+      "line"
+    ],
+    "directional": [
+      "del-many",
+      "users",
+      "--input-format",
+      "line"
+    ],
+    "args": [
+      "del-many",
+      "users",
+      "-i",
+      "line"
+    ],
+    "stdin": "b\na\n",
+    "verify": [
+      "scan",
+      "users"
+    ],
+    "want": "",
+    "want_stored": ""
+  },
+  {
+    "name": "del-many input ndjson",
+    "old": [
+      "del-many",
+      "users",
+      "--input-format",
+      "ndjson",
+      "--key-field",
+      "id"
+    ],
+    "directional": [
+      "del-many",
+      "users",
+      "--input-format",
+      "ndjson",
+      "--key-field",
+      "id"
+    ],
+    "args": [
+      "del-many",
+      "users",
+      "-i",
+      "ndjson",
+      "--key-field",
+      "id"
+    ],
+    "stdin": "{\"id\":\"b\"}\n{\"id\":\"a\"}\n",
+    "verify": [
+      "scan",
+      "users"
+    ],
+    "want": "",
+    "want_stored": ""
+  },
+  {
+    "name": "exists input line",
+    "old": [
+      "exists",
+      "users",
+      "--input-format",
+      "line"
+    ],
+    "directional": [
+      "exists",
+      "users",
+      "--input-format",
+      "line"
+    ],
+    "args": [
+      "exists",
+      "users",
+      "-i",
+      "line"
+    ],
+    "stdin": "b\na\n",
+    "verify": null,
+    "want": "b\na\n",
+    "want_stored": ""
+  },
+  {
+    "name": "exists input ndjson",
+    "old": [
+      "exists",
+      "users",
+      "--input-format",
+      "ndjson",
+      "--key-field",
+      "id"
+    ],
+    "directional": [
+      "exists",
+      "users",
+      "--input-format",
+      "ndjson",
+      "--key-field",
+      "id"
+    ],
+    "args": [
+      "exists",
+      "users",
+      "-i",
+      "ndjson",
+      "--key-field",
+      "id"
+    ],
+    "stdin": "{\"id\":\"b\"}\n{\"id\":\"a\"}\n",
+    "verify": null,
+    "want": "{\"id\":\"b\"}\n{\"id\":\"a\"}\n",
+    "want_stored": ""
+  }
+]

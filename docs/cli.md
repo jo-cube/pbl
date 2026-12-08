@@ -62,6 +62,16 @@ durability.
 
 ## Formats
 
+Use `--input-format` (`-i`) for stdin and `--output-format` (`-o`) for stdout.
+`import` and `apply` require an input format. `get-many`, `del-many`, and `exists`
+default to line input. `join` always reads and writes NDJSON without format flags.
+Invalid formats are usage errors and list the available choices.
+
+Explicit `--key-field` and `--key-sep` require NDJSON input. Import's `--key-mode`
+requires line input and `--key` requires raw input. Raw import does not use batches;
+explicit `--batch-size` or `--batch-bytes` is a usage error. Defaults do not trigger
+these errors.
+
 `raw` is uninterpreted bytes.
 
 `line` is one record per input line.
@@ -82,7 +92,7 @@ to 64 MiB. When JSON is wrapped with a key or attached by join, numeric literals
 retain their precision. Output may compact whitespace and escape characters;
 object member order is not a contract.
 
-`frame` output is a binary-safe sequence accepted by `apply --format frame`.
+`frame` output is a binary-safe sequence accepted by `apply --input-format frame`.
 Use it when an export must preserve arbitrary key and value bytes.
 
 Bulk commands commit incrementally. An input error can leave earlier batches
@@ -106,7 +116,7 @@ Ordered reads:
 
 ```text
 pbl scan <collection> [--prefix <prefix>] [--start <start>] [--end <end>]
-  [--reverse] [--limit <n>] [--format kv|ndjson|raw|frame]
+  [--reverse] [--limit <n>] [--output-format kv|ndjson|raw|frame]
 pbl count <collection> [--prefix <prefix>] [--start <start>] [--end <end>]
 ```
 
@@ -115,8 +125,8 @@ See [commands/ordered-reads.md](commands/ordered-reads.md).
 Import and apply:
 
 ```text
-pbl import <collection> --format kv|line|ndjson|raw
-pbl apply <collection> --format kcat|frame \
+pbl import <collection> --input-format kv|line|ndjson|raw
+pbl apply <collection> --input-format kcat|frame \
   [--bloom-filter --expected-key-count <count>]
 ```
 

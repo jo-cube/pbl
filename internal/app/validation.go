@@ -35,7 +35,7 @@ func (o selectionOptions) scanOptions(cmd *cobra.Command) (store.ScanOptions, er
 }
 
 func addScanFlags(cmd *cobra.Command, opts *scanOptions) {
-	cmd.Flags().StringVar(&opts.format, "format", "kv", "kv|ndjson|raw|frame output")
+	cmd.Flags().StringVarP(&opts.format, "output-format", "o", "kv", "kv|ndjson|raw|frame output")
 	cmd.Flags().Int64Var(&opts.limit, "limit", 0, "max records; 0 means all")
 	cmd.Flags().BoolVar(&opts.reverse, "reverse", false, "scan in descending key order")
 	cmd.Flags().BoolVar(&opts.keysOnly, "keys-only", false, "emit keys only, one per line")
@@ -89,8 +89,8 @@ func validateOneOf(name, value string, allowed ...string) error {
 	return usagef("unknown %s %q", name, value)
 }
 
-func validateOutputFormat(format string, withKey bool, allowed ...string) error {
-	if err := validateOneOf("format", format, allowed...); err != nil {
+func validateOutputFormat(cmd *cobra.Command, format string, withKey bool, allowed ...string) error {
+	if err := validateFormat(cmd, "output-format", format, allowed...); err != nil {
 		return err
 	}
 	if withKey && format != "ndjson" {
@@ -120,8 +120,8 @@ func validateLimit(n int64) error {
 	return nil
 }
 
-func validateScanOptions(opts scanOptions) error {
-	if err := validateOutputFormat(opts.format, opts.withKey, "kv", "ndjson", "raw", "frame"); err != nil {
+func validateScanOptions(cmd *cobra.Command, opts scanOptions) error {
+	if err := validateOutputFormat(cmd, opts.format, opts.withKey, "kv", "ndjson", "raw", "frame"); err != nil {
 		return err
 	}
 	if err := validateLimit(opts.limit); err != nil {
@@ -198,4 +198,26 @@ func parseCount(s string) (uint64, error) {
 		return 0, fmt.Errorf("invalid count")
 	}
 	return n * mult, nil
+}
+
+func validateFormat(cmd *cobra.Command, flag, value string, allowed ...string) error {
+	for _, choice := range allowed {
+		if value == choice {
+			return nil
+		}
+	}
+	choices := strings.Join(allowed[:len(allowed)-1], ", ") + " or " + allowed[len(allowed)-1]
+	return usagef("%s: invalid --%s %q; choose %s", cmd.Name(), flag, value, choices)
+}
+
+func requireInputFormat(cmd *cobra.Command, format, required string, flags ...string) error {
+	if format == required {
+		return nil
+	}
+	for _, flag := range flags {
+		if cmd.Flags().Changed(flag) {
+			return usagef("%s: --%s requires --input-format %s", cmd.Name(), flag, required)
+		}
+	}
+	return nil
 }

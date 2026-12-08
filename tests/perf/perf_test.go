@@ -32,7 +32,7 @@ func TestPerfVolumeKVImportScanLookup(t *testing.T) {
 	}
 	db := filepath.Join(t.TempDir(), "db")
 	input := kvInput(perfRecords)
-	run(t, db, input, "import", "kv", "--format", "kv")
+	run(t, db, input, "import", "kv", "--input-format", "kv")
 
 	var out bytes.Buffer
 	code := app.Main([]string{"--db", db, "scan", "kv"}, strings.NewReader(""), &out, io.Discard)
@@ -73,7 +73,7 @@ func BenchmarkKVImport(b *testing.B) {
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		db := filepath.Join(b.TempDir(), fmt.Sprintf("db-%d", i))
-		code := app.Main([]string{"--db", db, "import", "kv", "--format", "kv", "--batch-size", "2000"}, strings.NewReader(input), io.Discard, io.Discard)
+		code := app.Main([]string{"--db", db, "import", "kv", "--input-format", "kv", "--batch-size", "2000"}, strings.NewReader(input), io.Discard, io.Discard)
 		if code != 0 {
 			b.Fatalf("import exit code %d", code)
 		}
@@ -95,7 +95,7 @@ func BenchmarkApplyDeleteHeavy(b *testing.B) {
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
 				db := filepath.Join(b.TempDir(), fmt.Sprintf("db-%d", i))
-				args := append([]string{"--db", db, "apply", "kv", "--format", "frame", "--batch-size", "2000"}, tc.args...)
+				args := append([]string{"--db", db, "apply", "kv", "--input-format", "frame", "--batch-size", "2000"}, tc.args...)
 				if code := app.Main(args, strings.NewReader(input), io.Discard, io.Discard); code != 0 {
 					b.Fatalf("apply exit code %d", code)
 				}
@@ -121,7 +121,7 @@ func BenchmarkApplyTombstoneDominated(b *testing.B) {
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
 				db := filepath.Join(b.TempDir(), fmt.Sprintf("db-%d", i))
-				args := append([]string{"--db", db, "apply", "kv", "--format", "kcat"}, tc.args...)
+				args := append([]string{"--db", db, "apply", "kv", "--input-format", "kcat"}, tc.args...)
 				if code := app.Main(args, strings.NewReader(input), io.Discard, io.Discard); code != 0 {
 					b.Fatalf("apply exit code %d", code)
 				}
@@ -134,7 +134,7 @@ func BenchmarkApplyTombstoneDominated(b *testing.B) {
 
 func BenchmarkScan(b *testing.B) {
 	db := filepath.Join(b.TempDir(), "db")
-	run(b, db, kvInput(25_000), "import", "kv", "--format", "kv")
+	run(b, db, kvInput(25_000), "import", "kv", "--input-format", "kv")
 	for _, tc := range []struct {
 		name string
 		args []string
@@ -155,7 +155,7 @@ func BenchmarkScan(b *testing.B) {
 
 func BenchmarkGetManyMixed(b *testing.B) {
 	db := filepath.Join(b.TempDir(), "db")
-	run(b, db, kvInput(25_000), "import", "kv", "--format", "kv")
+	run(b, db, kvInput(25_000), "import", "kv", "--input-format", "kv")
 	keys := lookupKeys(10_000)
 	b.ReportAllocs()
 	b.SetBytes(int64(len(keys)))
@@ -257,7 +257,7 @@ func BenchmarkNDJSON(b *testing.B) {
 				b.Run(command, func(b *testing.B) {
 					db := filepath.Join(b.TempDir(), "db")
 					if command != "import" {
-						run(b, db, data, "import", "docs", "--format", "ndjson", "--key-field", keyField)
+						run(b, db, data, "import", "docs", "--input-format", "ndjson", "--key-field", keyField)
 					}
 					b.ReportAllocs()
 					b.SetBytes(int64(len(data)))
@@ -265,11 +265,11 @@ func BenchmarkNDJSON(b *testing.B) {
 					for i := 0; i < b.N; i++ {
 						switch command {
 						case "import":
-							run(b, filepath.Join(b.TempDir(), "db"), data, "import", "docs", "--format", "ndjson", "--key-field", keyField)
+							run(b, filepath.Join(b.TempDir(), "db"), data, "import", "docs", "--input-format", "ndjson", "--key-field", keyField)
 						case "join":
 							run(b, db, data, "join", "docs", "--on", keyField, "--as", "doc")
 						case "scan":
-							run(b, db, "", "scan", "docs", "--format", "ndjson", "--with-key")
+							run(b, db, "", "scan", "docs", "--output-format", "ndjson", "--with-key")
 						}
 					}
 				})
@@ -296,7 +296,7 @@ func BenchmarkApplyPayload(b *testing.B) {
 			b.SetBytes(int64(len(data)))
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
-				run(b, filepath.Join(b.TempDir(), "db"), data, "apply", "kv", "--format", format)
+				run(b, filepath.Join(b.TempDir(), "db"), data, "apply", "kv", "--input-format", format)
 			}
 		})
 	}

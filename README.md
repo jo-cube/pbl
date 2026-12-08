@@ -4,7 +4,7 @@
 persistent lookup table, set, cache, or sorted index without running a server.
 
 ```sh
-pbl --db ./data.pbl import users --format kv < users.tsv
+pbl --db ./data.pbl import users --input-format kv < users.tsv
 pbl --db ./data.pbl get users u1
 cat ids.txt | pbl --db ./data.pbl get-many users
 ```
@@ -70,7 +70,7 @@ Common jobs:
 
 ```sh
 # Import tab-separated key/value rows.
-printf 'u2\tGrace\nu1\tAda\n' | pbl import names --format kv
+printf 'u2\tGrace\nu1\tAda\n' | pbl import names --input-format kv
 
 # Read one value.
 pbl get names u1
@@ -79,11 +79,11 @@ pbl get names u1
 printf 'u2\nmissing\nu1\n' | pbl get-many names
 
 # Use a stored collection as a persistent set.
-cat blocked_ids.txt | pbl import blocked --format line --key-mode value
+cat blocked_ids.txt | pbl import blocked --input-format line --key-mode value
 cat incoming_ids.txt | pbl exists blocked
 
 # Join NDJSON events with stored JSON objects.
-cat users.ndjson | pbl import users --format ndjson --key-field id
+cat users.ndjson | pbl import users --input-format ndjson --key-field id
 cat events.ndjson | pbl join users --on user_id --as user
 ```
 
@@ -129,19 +129,19 @@ Ordered reads:
 
 ```text
 pbl scan <collection> [--prefix <prefix>] [--start <start>] [--end <end>]
-  [--reverse] [--limit <n>] [--format kv|ndjson|raw|frame]
+  [--reverse] [--limit <n>] [--output-format kv|ndjson|raw|frame]
 pbl count <collection> [--prefix <prefix>] [--start <start>] [--end <end>]
 ```
 
 Streaming workflows:
 
 ```text
-pbl import <collection> --format kv|line|ndjson|raw
+pbl import <collection> --input-format kv|line|ndjson|raw
 pbl get-many <collection>
 pbl del-many <collection>
 pbl exists <collection>
 pbl join <collection> --on <field> --as <field>
-pbl apply <collection> --format kcat|frame
+pbl apply <collection> --input-format kcat|frame
 ```
 
 Metadata:

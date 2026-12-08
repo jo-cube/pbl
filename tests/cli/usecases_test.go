@@ -128,7 +128,7 @@ func runStep(t *testing.T, db string, s step) string {
 func TestUseCaseKVImportScanPrefixRange(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
 	for _, s := range []step{
-		{name: "import unordered KV", args: []string{"import", "events", "--format", "kv"}, stdin: eventsKV, code: 0},
+		{name: "import unordered KV", args: []string{"import", "events", "--input-format", "kv"}, stdin: eventsKV, code: 0},
 		{name: "scan is ordered", args: []string{"scan", "events"}, wantOut: eventsScan, code: 0},
 		{name: "prefix scan", args: []string{"scan", "events", "--prefix", "u1:"}, wantOut: eventsPrefix, code: 0},
 		{name: "half-open range", args: []string{"scan", "events", "--start", "u1:2", "--end", "u3"}, wantOut: eventsRange, code: 0},
@@ -140,7 +140,7 @@ func TestUseCaseKVImportScanPrefixRange(t *testing.T) {
 func TestUseCasePersistentSetExistsInvert(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
 	for _, s := range []step{
-		{name: "import set", args: []string{"import", "blocked", "--format", "line", "--key-mode", "value"}, stdin: blockedUsers, code: 0},
+		{name: "import set", args: []string{"import", "blocked", "--input-format", "line", "--key-mode", "value"}, stdin: blockedUsers, code: 0},
 		{name: "keep members", args: []string{"exists", "blocked"}, stdin: incomingUsers, wantOut: blockedUsersOnly, code: 0},
 		{name: "keep non-members", args: []string{"exists", "blocked", "--invert"}, stdin: incomingUsers, wantOut: unblockedUsersOnly, code: 0},
 	} {
@@ -150,7 +150,7 @@ func TestUseCasePersistentSetExistsInvert(t *testing.T) {
 
 func TestUseCaseNDJSONImportAndJoin(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
-	runStep(t, db, step{name: "import users", args: []string{"import", "users", "--format", "ndjson", "--key-field", "id"}, stdin: usersNDJSON, code: 0})
+	runStep(t, db, step{name: "import users", args: []string{"import", "users", "--input-format", "ndjson", "--key-field", "id"}, stdin: usersNDJSON, code: 0})
 
 	var out, err bytes.Buffer
 	code := app.Main([]string{"--db", db, "join", "users", "--on", "user_id", "--as", "user"}, strings.NewReader(eventsNDJSON), &out, &err)
@@ -167,7 +167,7 @@ func TestUseCaseNDJSONImportAndJoin(t *testing.T) {
 func TestUseCaseCompoundKeyPrefixScan(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
 	for _, s := range []step{
-		{name: "import compound keys", args: []string{"import", "events", "--format", "ndjson", "--key-field", "user_id", "--key-field", "ts"}, stdin: compoundEventsNDJSON, code: 0},
+		{name: "import compound keys", args: []string{"import", "events", "--input-format", "ndjson", "--key-field", "user_id", "--key-field", "ts"}, stdin: compoundEventsNDJSON, code: 0},
 		{name: "prefix one user", args: []string{"scan", "events", "--prefix", "u1:", "--keys-only"}, wantOut: u1CompoundKeys, code: 0},
 	} {
 		runStep(t, db, s)
@@ -177,7 +177,7 @@ func TestUseCaseCompoundKeyPrefixScan(t *testing.T) {
 func TestUseCaseGetManyAndDelMany(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
 	for _, s := range []step{
-		{name: "import lookup table", args: []string{"import", "users", "--format", "kv"}, stdin: usersKV, code: 0},
+		{name: "import lookup table", args: []string{"import", "users", "--input-format", "kv"}, stdin: usersKV, code: 0},
 		{name: "get many preserves input order", args: []string{"get-many", "users"}, stdin: getManyInput, wantOut: getManyOutput, code: 0},
 		{name: "delete many", args: []string{"del-many", "users"}, stdin: deleteManyInput, code: 0},
 		{name: "remaining record", args: []string{"scan", "users"}, wantOut: remainingUserKV, code: 0},
@@ -189,7 +189,7 @@ func TestUseCaseGetManyAndDelMany(t *testing.T) {
 func TestUseCaseApplyCompactedStream(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
 	for _, s := range []step{
-		{name: "apply compacted stream", args: []string{"apply", "users", "--format", "kcat"}, stdin: compactedKcatStream, code: 0},
+		{name: "apply compacted stream", args: []string{"apply", "users", "--input-format", "kcat"}, stdin: compactedKcatStream, code: 0},
 		{name: "final materialized state", args: []string{"scan", "users"}, wantOut: compactedScan, code: 0},
 	} {
 		runStep(t, db, s)

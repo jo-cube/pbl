@@ -130,13 +130,13 @@ func TestCLIValidatesBeforeCreatingDatabase(t *testing.T) {
 		{"put key", []string{"put", "users", "", "v"}},
 		{"get key", []string{"get", "users", ""}},
 		{"delete key", []string{"del", "users", ""}},
-		{"raw key", []string{"import", "users", "--format", "raw"}},
-		{"ndjson key field", []string{"import", "users", "--format", "ndjson"}},
-		{"compound separator", []string{"import", "users", "--format", "ndjson", "--key-field", "a", "--key-field", "b", "--key-sep", "::"}},
+		{"raw key", []string{"import", "users", "--input-format", "raw"}},
+		{"ndjson key field", []string{"import", "users", "--input-format", "ndjson"}},
+		{"compound separator", []string{"import", "users", "--input-format", "ndjson", "--key-field", "a", "--key-field", "b", "--key-sep", "::"}},
 		{"stream key field", []string{"get-many", "users", "--input-format", "ndjson"}},
-		{"bloom without count", []string{"apply", "users", "--format", "frame", "--bloom-filter"}},
-		{"count without bloom", []string{"apply", "users", "--format", "frame", "--expected-key-count", "1K"}},
-		{"invalid bloom count", []string{"apply", "users", "--format", "frame", "--bloom-filter", "--expected-key-count", "0"}},
+		{"bloom without count", []string{"apply", "users", "--input-format", "frame", "--bloom-filter"}},
+		{"count without bloom", []string{"apply", "users", "--input-format", "frame", "--expected-key-count", "1K"}},
+		{"invalid bloom count", []string{"apply", "users", "--input-format", "frame", "--bloom-filter", "--expected-key-count", "0"}},
 	}
 	for _, tc := range cases {
 		db := filepath.Join(t.TempDir(), "db")
@@ -167,13 +167,13 @@ func TestCLIMissingNullMatchesFormat(t *testing.T) {
 	if out, err, code := run(t, db, "", "get", "users", "missing", "--missing", "null"); out != "null\n" || err != "" || code != 0 {
 		t.Fatalf("raw missing out=%q err=%q code=%d", out, err, code)
 	}
-	if out, err, code := run(t, db, "", "get", "users", "missing", "--format", "kv", "--missing", "null"); out != "missing\tnull\n" || err != "" || code != 0 {
+	if out, err, code := run(t, db, "", "get", "users", "missing", "--output-format", "kv", "--missing", "null"); out != "missing\tnull\n" || err != "" || code != 0 {
 		t.Fatalf("kv missing out=%q err=%q code=%d", out, err, code)
 	}
-	if out, err, code := run(t, db, "", "get", "users", "missing", "--format", "ndjson", "--missing", "null"); out != "null\n" || err != "" || code != 0 {
+	if out, err, code := run(t, db, "", "get", "users", "missing", "--output-format", "ndjson", "--missing", "null"); out != "null\n" || err != "" || code != 0 {
 		t.Fatalf("ndjson missing out=%q err=%q code=%d", out, err, code)
 	}
-	if out, err, code := run(t, db, "", "get", "users", "missing", "--format", "ndjson", "--with-key", "--missing", "null"); out != "{\"_key\":\"missing\",\"_value\":null}\n" || err != "" || code != 0 {
+	if out, err, code := run(t, db, "", "get", "users", "missing", "--output-format", "ndjson", "--with-key", "--missing", "null"); out != "{\"_key\":\"missing\",\"_value\":null}\n" || err != "" || code != 0 {
 		t.Fatalf("ndjson missing with key out=%q err=%q code=%d", out, err, code)
 	}
 }
@@ -194,7 +194,7 @@ func TestCLILookupDistinguishesEmptyValuesFromMissingKeys(t *testing.T) {
 
 func TestCLIStreamFailureAfterOutputIsPartial(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
-	if out, err, code := run(t, db, "u1\tAda\n", "import", "users", "--format", "kv"); out != "" || err != "" || code != 0 {
+	if out, err, code := run(t, db, "u1\tAda\n", "import", "users", "--input-format", "kv"); out != "" || err != "" || code != 0 {
 		t.Fatalf("import out=%q err=%q code=%d", out, err, code)
 	}
 	out, errText, code := run(t, db, "u1\nmissing\n", "get-many", "users", "--missing", "error")
@@ -205,10 +205,10 @@ func TestCLIStreamFailureAfterOutputIsPartial(t *testing.T) {
 
 func TestCLIInvalidNDJSONScanIsBadInput(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
-	if out, err, code := run(t, db, "a\tplain text\n", "import", "users", "--format", "kv"); out != "" || err != "" || code != 0 {
+	if out, err, code := run(t, db, "a\tplain text\n", "import", "users", "--input-format", "kv"); out != "" || err != "" || code != 0 {
 		t.Fatalf("import out=%q err=%q code=%d", out, err, code)
 	}
-	out, errText, code := run(t, db, "", "scan", "users", "--format", "ndjson")
+	out, errText, code := run(t, db, "", "scan", "users", "--output-format", "ndjson")
 	if out != "" || !strings.Contains(errText, "value is not valid JSON") || code != 4 {
 		t.Fatalf("scan invalid json out=%q err=%q code=%d", out, errText, code)
 	}
@@ -224,7 +224,7 @@ func TestCLIWriteErrorIsRuntimeError(t *testing.T) {
 	if code != 1 || !strings.Contains(stderr.String(), "boom") {
 		t.Fatalf("write failure stderr=%q code=%d", stderr.String(), code)
 	}
-	if out, err, code := run(t, db, usersAB, "import", "users", "--format", "kv"); out != "" || err != "" || code != 0 {
+	if out, err, code := run(t, db, usersAB, "import", "users", "--input-format", "kv"); out != "" || err != "" || code != 0 {
 		t.Fatalf("import out=%q err=%q code=%d", out, err, code)
 	}
 	stderr.Reset()
@@ -233,7 +233,7 @@ func TestCLIWriteErrorIsRuntimeError(t *testing.T) {
 		t.Fatalf("write failure with command error stderr=%q code=%d", stderr.String(), code)
 	}
 	var stdout bytes.Buffer
-	code = Main([]string{"--db", db, "apply", "users", "--format", "frame", "--stats"}, strings.NewReader("P 1 1\ncC"), &stdout, errWriter{})
+	code = Main([]string{"--db", db, "apply", "users", "--input-format", "frame", "--stats"}, strings.NewReader("P 1 1\ncC"), &stdout, errWriter{})
 	if code != 1 || stdout.String() != "" {
 		t.Fatalf("stats write failure out=%q code=%d", stdout.String(), code)
 	}
@@ -241,7 +241,7 @@ func TestCLIWriteErrorIsRuntimeError(t *testing.T) {
 
 func TestCLIStreamOutputIsBuffered(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
-	if out, err, code := run(t, db, usersAB, "import", "users", "--format", "kv"); out != "" || err != "" || code != 0 {
+	if out, err, code := run(t, db, usersAB, "import", "users", "--input-format", "kv"); out != "" || err != "" || code != 0 {
 		t.Fatalf("import out=%q err=%q code=%d", out, err, code)
 	}
 	var out writeCounter
@@ -284,12 +284,12 @@ func TestCLIRootHelpAndVersion(t *testing.T) {
 func TestCLIImportDuplicatePoliciesSeeCurrentInput(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
 	dups := kv(row("a", "A"), row("a", "B"))
-	if out, err, code := run(t, db, dups, "import", "users", "--format", "kv", "--fail-on-duplicate"); out != "" || !strings.Contains(err, "duplicate key") || code != 4 {
+	if out, err, code := run(t, db, dups, "import", "users", "--input-format", "kv", "--fail-on-duplicate"); out != "" || !strings.Contains(err, "duplicate key") || code != 4 {
 		t.Fatalf("fail duplicate out=%q err=%q code=%d", out, err, code)
 	}
 
 	db = filepath.Join(t.TempDir(), "db")
-	if out, err, code := run(t, db, dups, "import", "users", "--format", "kv", "--ignore-duplicates"); out != "" || err != "" || code != 0 {
+	if out, err, code := run(t, db, dups, "import", "users", "--input-format", "kv", "--ignore-duplicates"); out != "" || err != "" || code != 0 {
 		t.Fatalf("ignore duplicate out=%q err=%q code=%d", out, err, code)
 	}
 	if out, err, code := run(t, db, "", "scan", "users"); out != kv(row("a", "A")) || err != "" || code != 0 {
@@ -300,7 +300,7 @@ func TestCLIImportDuplicatePoliciesSeeCurrentInput(t *testing.T) {
 func TestCLIImportDuplicatePoliciesAcrossBatches(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
 	dups := kv(row("a", "A"), row("a", "B"))
-	if out, err, code := run(t, db, dups, "import", "users", "--format", "kv", "--ignore-duplicates", "--batch-size", "1"); out != "" || err != "" || code != 0 {
+	if out, err, code := run(t, db, dups, "import", "users", "--input-format", "kv", "--ignore-duplicates", "--batch-size", "1"); out != "" || err != "" || code != 0 {
 		t.Fatalf("ignore duplicate out=%q err=%q code=%d", out, err, code)
 	}
 	if out, err, code := run(t, db, "", "scan", "users"); out != kv(row("a", "A")) || err != "" || code != 0 {
@@ -310,7 +310,7 @@ func TestCLIImportDuplicatePoliciesAcrossBatches(t *testing.T) {
 
 func TestCLIImportDocumentsPartialMutation(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
-	out, errText, code := run(t, db, "a\tA\ninvalid\n", "import", "users", "--format", "kv", "--batch-size", "1")
+	out, errText, code := run(t, db, "a\tA\ninvalid\n", "import", "users", "--input-format", "kv", "--batch-size", "1")
 	if out != "" || !strings.Contains(errText, "missing tab") || code != 4 {
 		t.Fatalf("import out=%q err=%q code=%d", out, errText, code)
 	}
@@ -321,7 +321,7 @@ func TestCLIImportDocumentsPartialMutation(t *testing.T) {
 
 func TestCLIApplyDocumentsPartialMutation(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
-	out, errText, code := run(t, db, "a\t1\tA\nb\t4\txy", "apply", "users", "--format", "kcat", "--batch-size", "1")
+	out, errText, code := run(t, db, "a\t1\tA\nb\t4\txy", "apply", "users", "--input-format", "kcat", "--batch-size", "1")
 	if out != "" || !strings.Contains(errText, "truncated payload") || code != 4 {
 		t.Fatalf("apply out=%q err=%q code=%d", out, errText, code)
 	}
@@ -336,12 +336,12 @@ func TestCLIRejectsInvalidAndConflictingFlags(t *testing.T) {
 		name string
 		args []string
 	}{
-		{"format", []string{"collections", "--format", "yaml"}},
+		{"format", []string{"collections", "--output-format", "yaml"}},
 		{"sync", []string{"put", "users", "a", "A", "--sync", "--no-sync"}},
-		{"duplicates", []string{"import", "users", "--format", "kv", "--fail-on-duplicate", "--ignore-duplicates"}},
+		{"duplicates", []string{"import", "users", "--input-format", "kv", "--fail-on-duplicate", "--ignore-duplicates"}},
 		{"range", []string{"scan", "users", "--start", "z", "--end", "a"}},
-		{"frame shaping", []string{"scan", "users", "--format", "frame", "--keys-only"}},
-		{"ndjson shaping", []string{"scan", "users", "--format", "ndjson", "--values-only"}},
+		{"frame shaping", []string{"scan", "users", "--output-format", "frame", "--keys-only"}},
+		{"ndjson shaping", []string{"scan", "users", "--output-format", "ndjson", "--values-only"}},
 		{"scan key wrapper", []string{"scan", "users", "--with-key"}},
 		{"get key wrapper", []string{"get", "users", "a", "--with-key"}},
 		{"get-many key wrapper", []string{"get-many", "users", "--with-key"}},
@@ -384,10 +384,10 @@ func TestCLIReadRequiresExistingDB(t *testing.T) {
 
 func TestCLIMetadataRawKeysAndValues(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
-	if out, err, code := run(t, db, "blob-value", "import", "blob", "--format", "raw", "--key", "one"); out != "" || err != "" || code != 0 {
+	if out, err, code := run(t, db, "blob-value", "import", "blob", "--input-format", "raw", "--key", "one"); out != "" || err != "" || code != 0 {
 		t.Fatalf("raw import out=%q err=%q code=%d", out, err, code)
 	}
-	if out, err, code := run(t, db, usersImport, "import", "users", "--format", "kv"); out != "" || err != "" || code != 0 {
+	if out, err, code := run(t, db, usersImport, "import", "users", "--input-format", "kv"); out != "" || err != "" || code != 0 {
 		t.Fatalf("kv import out=%q err=%q code=%d", out, err, code)
 	}
 	if out, err, code := run(t, db, "", "get", "blob", "one", "--no-newline"); out != "blob-value" || err != "" || code != 0 {
@@ -415,7 +415,7 @@ func TestCLIMetadataNDJSONUsesStableNamesAndOptionalRawStats(t *testing.T) {
 	if out, err, code := run(t, db, "", "put", "users", "a", "A"); out != "" || err != "" || code != 0 {
 		t.Fatalf("put out=%q err=%q code=%d", out, err, code)
 	}
-	out, errText, code := run(t, db, "", "info", "--format", "ndjson")
+	out, errText, code := run(t, db, "", "info", "--output-format", "ndjson")
 	if errText != "" || code != 0 {
 		t.Fatalf("info err=%q code=%d", errText, code)
 	}
@@ -427,7 +427,7 @@ func TestCLIMetadataNDJSONUsesStableNamesAndOptionalRawStats(t *testing.T) {
 		t.Fatalf("info = %#v", info)
 	}
 
-	out, errText, code = run(t, db, "", "stats", "--format", "ndjson")
+	out, errText, code = run(t, db, "", "stats", "--output-format", "ndjson")
 	if errText != "" || code != 0 {
 		t.Fatalf("stats err=%q code=%d", errText, code)
 	}
@@ -439,7 +439,7 @@ func TestCLIMetadataNDJSONUsesStableNamesAndOptionalRawStats(t *testing.T) {
 		t.Fatalf("stats = %#v", stats)
 	}
 
-	out, errText, code = run(t, db, "", "stats", "--format", "ndjson", "--raw")
+	out, errText, code = run(t, db, "", "stats", "--output-format", "ndjson", "--raw")
 	if errText != "" || code != 0 {
 		t.Fatalf("raw stats err=%q code=%d", errText, code)
 	}
@@ -453,10 +453,10 @@ func TestCLIMetadataNDJSONUsesStableNamesAndOptionalRawStats(t *testing.T) {
 
 func TestCLIImportExportAndStreams(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
-	if out, err, code := run(t, db, usersImport, "import", "users", "--format", "kv"); out != "" || err != "" || code != 0 {
+	if out, err, code := run(t, db, usersImport, "import", "users", "--input-format", "kv"); out != "" || err != "" || code != 0 {
 		t.Fatalf("import out=%q err=%q code=%d", out, err, code)
 	}
-	if out, err, code := run(t, db, "", "scan", "users", "--format", "kv"); out != usersExport || err != "" || code != 0 {
+	if out, err, code := run(t, db, "", "scan", "users", "--output-format", "kv"); out != usersExport || err != "" || code != 0 {
 		t.Fatalf("export out=%q err=%q code=%d", out, err, code)
 	}
 	if out, err, code := run(t, db, getManyInput, "get-many", "users"); out != getManyOutput || err != "" || code != 0 {
@@ -469,7 +469,7 @@ func TestCLIImportExportAndStreams(t *testing.T) {
 
 func TestCLINDJSONStreamCommandsHonorKeySeparator(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
-	if out, err, code := run(t, db, "left|right\tvalue\n", "import", "users", "--format", "kv"); out != "" || err != "" || code != 0 {
+	if out, err, code := run(t, db, "left|right\tvalue\n", "import", "users", "--input-format", "kv"); out != "" || err != "" || code != 0 {
 		t.Fatalf("import out=%q err=%q code=%d", out, err, code)
 	}
 	input := "{\"left\":\"left\",\"right\":\"right\"}\n"
@@ -491,7 +491,7 @@ func TestCLINDJSONStreamCommandsHonorKeySeparator(t *testing.T) {
 func TestCLIApplyKcatCompactedStream(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
 	in := "a\t1\tA\nb\t1\tB\na\t1\tC\nb\t-1\t\nempty\t0\t\n"
-	if out, err, code := run(t, db, in, "apply", "users", "--format", "kcat"); out != "" || err != "" || code != 0 {
+	if out, err, code := run(t, db, in, "apply", "users", "--input-format", "kcat"); out != "" || err != "" || code != 0 {
 		t.Fatalf("apply out=%q err=%q code=%d", out, err, code)
 	}
 	if out, err, code := run(t, db, "", "scan", "users"); out != kv(row("a", "C"), row("empty", "")) || err != "" || code != 0 {
@@ -502,7 +502,7 @@ func TestCLIApplyKcatCompactedStream(t *testing.T) {
 func TestCLIApplyFrameAndStats(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
 	in := "D 7\nmissingP 1 1\naAD 1\naP 1 0\nb"
-	out, errText, code := run(t, db, in, "apply", "users", "--format", "frame", "--stats")
+	out, errText, code := run(t, db, in, "apply", "users", "--input-format", "frame", "--stats")
 	if out != "" || code != 0 {
 		t.Fatalf("apply out=%q err=%q code=%d", out, errText, code)
 	}
@@ -517,7 +517,7 @@ func TestCLIApplyFrameAndStats(t *testing.T) {
 	if out, err, code := run(t, db, "", "scan", "users"); out != kv(row("b", "")) || err != "" || code != 0 {
 		t.Fatalf("scan out=%q err=%q code=%d", out, err, code)
 	}
-	out, errText, code = run(t, db, in, "--quiet", "apply", "users", "--format", "frame", "--stats")
+	out, errText, code = run(t, db, in, "--quiet", "apply", "users", "--input-format", "frame", "--stats")
 	if out != "" || errText != "" || code != 0 {
 		t.Fatalf("quiet stats out=%q err=%q code=%d", out, errText, code)
 	}
@@ -529,7 +529,7 @@ func TestCLIApplyBloomFilter(t *testing.T) {
 		t.Fatalf("seed out=%q err=%q code=%d", out, err, code)
 	}
 	in := "D 7\nmissingD 4\nseedP 1 1\naAD 1\naD 5\nlaterP 5 1\nlaterL"
-	out, errText, code := run(t, db, in, "apply", "users", "--format", "frame", "--batch-size", "1", "--bloom-filter", "--expected-key-count", "1M", "--stats")
+	out, errText, code := run(t, db, in, "apply", "users", "--input-format", "frame", "--batch-size", "1", "--bloom-filter", "--expected-key-count", "1M", "--stats")
 	if out != "" || code != 0 {
 		t.Fatalf("apply out=%q err=%q code=%d", out, errText, code)
 	}
@@ -546,17 +546,17 @@ func TestCLIApplyBloomFilter(t *testing.T) {
 func TestCLIFrameExportRoundTrip(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
 	frame := "P 2 3\nk\x00v\n\t"
-	if out, err, code := run(t, db, frame, "apply", "source", "--format", "frame"); out != "" || err != "" || code != 0 {
+	if out, err, code := run(t, db, frame, "apply", "source", "--input-format", "frame"); out != "" || err != "" || code != 0 {
 		t.Fatalf("apply source out=%q err=%q code=%d", out, err, code)
 	}
-	out, errText, code := run(t, db, "", "scan", "source", "--format", "frame")
+	out, errText, code := run(t, db, "", "scan", "source", "--output-format", "frame")
 	if out != frame || errText != "" || code != 0 {
 		t.Fatalf("export out=%q err=%q code=%d", out, errText, code)
 	}
-	if out, err, code := run(t, db, out, "apply", "copy", "--format", "frame"); out != "" || err != "" || code != 0 {
+	if out, err, code := run(t, db, out, "apply", "copy", "--input-format", "frame"); out != "" || err != "" || code != 0 {
 		t.Fatalf("apply copy out=%q err=%q code=%d", out, err, code)
 	}
-	if out, err, code := run(t, db, "", "scan", "copy", "--format", "frame"); out != frame || err != "" || code != 0 {
+	if out, err, code := run(t, db, "", "scan", "copy", "--output-format", "frame"); out != frame || err != "" || code != 0 {
 		t.Fatalf("copy export out=%q err=%q code=%d", out, err, code)
 	}
 }
@@ -564,11 +564,11 @@ func TestCLIFrameExportRoundTrip(t *testing.T) {
 func TestCLINDJSONKeysAreUnambiguousStrings(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
 	in := "{\"left\":\"a:b\",\"right\":\"c\"}\n"
-	if out, err, code := run(t, db, in, "import", "users", "--format", "ndjson", "--key-field", "left", "--key-field", "right"); out != "" || !strings.Contains(err, "contains separator") || code != 4 {
+	if out, err, code := run(t, db, in, "import", "users", "--input-format", "ndjson", "--key-field", "left", "--key-field", "right"); out != "" || !strings.Contains(err, "contains separator") || code != 4 {
 		t.Fatalf("compound out=%q err=%q code=%d", out, err, code)
 	}
 	db = filepath.Join(t.TempDir(), "db")
-	if out, err, code := run(t, db, "{\"id\":1}\n", "import", "users", "--format", "ndjson", "--key-field", "id"); out != "" || !strings.Contains(err, "key fields must be strings") || code != 4 {
+	if out, err, code := run(t, db, "{\"id\":1}\n", "import", "users", "--input-format", "ndjson", "--key-field", "id"); out != "" || !strings.Contains(err, "key fields must be strings") || code != 4 {
 		t.Fatalf("numeric out=%q err=%q code=%d", out, err, code)
 	}
 }
@@ -600,14 +600,14 @@ func TestParseCount(t *testing.T) {
 
 func TestCLIApplyBadInput(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
-	if out, err, code := run(t, db, "a\t4\txy", "apply", "users", "--format", "kcat"); out != "" || !strings.Contains(err, "truncated payload") || code != 4 {
+	if out, err, code := run(t, db, "a\t4\txy", "apply", "users", "--input-format", "kcat"); out != "" || !strings.Contains(err, "truncated payload") || code != 4 {
 		t.Fatalf("apply out=%q err=%q code=%d", out, err, code)
 	}
 }
 
 func TestCLIJoin(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
-	if out, err, code := run(t, db, userAdaNDJSON, "import", "users", "--format", "ndjson", "--key-field", "id"); out != "" || err != "" || code != 0 {
+	if out, err, code := run(t, db, userAdaNDJSON, "import", "users", "--input-format", "ndjson", "--key-field", "id"); out != "" || err != "" || code != 0 {
 		t.Fatalf("import out=%q err=%q code=%d", out, err, code)
 	}
 	out, errText, code := run(t, db, loginEventNDJSON, "join", "users", "--on", "user_id", "--as", "user")
@@ -674,7 +674,7 @@ func TestCLIJSONJoinPreservesNumbers(t *testing.T) {
 
 func TestCLISelectionAndCount(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
-	if _, err, code := run(t, db, "a:1\t1\na:2\t2\na:3\t3\nb:1\t4\n", "import", "events", "--format", "kv"); err != "" || code != 0 {
+	if _, err, code := run(t, db, "a:1\t1\na:2\t2\na:3\t3\nb:1\t4\n", "import", "events", "--input-format", "kv"); err != "" || code != 0 {
 		t.Fatalf("import err=%q code=%d", err, code)
 	}
 	for _, tc := range []struct {
@@ -689,8 +689,8 @@ func TestCLISelectionAndCount(t *testing.T) {
 		{[]string{"scan", "events", "--prefix", "b:", "--end", "a:2", "--reverse"}, ""},
 		{[]string{"scan", "events", "--prefix", "a:", "--start", "b:"}, ""},
 		{[]string{"scan", "events", "--end", ""}, ""},
-		{[]string{"scan", "events", "--prefix", "", "--format", "raw"}, "1234"},
-		{[]string{"scan", "events", "--prefix", "a:", "--end", "a:3", "--reverse", "--limit", "1", "--format", "ndjson", "--with-key"}, "{\"_key\":\"a:2\",\"_value\":2}\n"},
+		{[]string{"scan", "events", "--prefix", "", "--output-format", "raw"}, "1234"},
+		{[]string{"scan", "events", "--prefix", "a:", "--end", "a:3", "--reverse", "--limit", "1", "--output-format", "ndjson", "--with-key"}, "{\"_key\":\"a:2\",\"_value\":2}\n"},
 		{[]string{"count", "events"}, "4\n"},
 		{[]string{"count", "events", "--prefix", "a:", "--start", "a:2", "--end", "b:"}, "2\n"},
 		{[]string{"count", "events", "--end", ""}, "0\n"},
@@ -716,7 +716,7 @@ func TestCLISelectionAndCount(t *testing.T) {
 func TestCLIDropAndRecreateCollection(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
 	for _, name := range []string{"users", "userz", "users2"} {
-		if _, err, code := run(t, db, "P 2 1\nk\x00vP 1 0\nx", "apply", name, "--format", "frame"); err != "" || code != 0 {
+		if _, err, code := run(t, db, "P 2 1\nk\x00vP 1 0\nx", "apply", name, "--input-format", "frame"); err != "" || code != 0 {
 			t.Fatalf("seed %s err=%q code=%d", name, err, code)
 		}
 	}
@@ -745,7 +745,7 @@ func TestCLIDropAndRecreateCollection(t *testing.T) {
 	if out, err, code := run(t, db, "", "collections"); out != "users\nusers2\nuserz\n" || err != "" || code != 0 {
 		t.Fatalf("recreated metadata out=%q err=%q code=%d", out, err, code)
 	}
-	if _, err, code := run(t, db, "", "import", "empty", "--format", "kv"); err != "" || code != 0 {
+	if _, err, code := run(t, db, "", "import", "empty", "--input-format", "kv"); err != "" || code != 0 {
 		t.Fatalf("empty import err=%q code=%d", err, code)
 	}
 	if _, err, code := run(t, db, "", "drop", "empty"); err != "" || code != 0 {
@@ -758,7 +758,7 @@ func TestCLIDropAndRecreateCollection(t *testing.T) {
 
 func TestCLICompoundJoinMissingPolicies(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
-	if _, err, code := run(t, db, "{\"org\":\"a\",\"id\":\"b\",\"n\":9007199254740993}\n", "import", "users", "--format", "ndjson", "--key-field", "org", "--key-field", "id", "--key-sep", "|"); err != "" || code != 0 {
+	if _, err, code := run(t, db, "{\"org\":\"a\",\"id\":\"b\",\"n\":9007199254740993}\n", "import", "users", "--input-format", "ndjson", "--key-field", "org", "--key-field", "id", "--key-sep", "|"); err != "" || code != 0 {
 		t.Fatalf("import err=%q code=%d", err, code)
 	}
 	input := "{\"org\":\"a\",\"id\":\"b\"}\n{\"org\":\"a\",\"id\":\"missing\"}\n"

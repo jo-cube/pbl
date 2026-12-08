@@ -3,7 +3,7 @@
 ## import
 
 ```text
-pbl import <collection> --format kv|line|ndjson|raw
+pbl import <collection> --input-format kv|line|ndjson|raw
   [--key-mode value|line-number]
   [--key <key>]
   [--key-field <field>]
@@ -18,7 +18,7 @@ Imports records from stdin. Existing values are replaced by default.
 
 Flags:
 
-- `--format`: required input format.
+- `--input-format` (`-i`): required input format.
 - `--key-mode`: for `line` input, use the line value or 1-based line number as
   the key.
 - `--key`: required key for `raw` import.
@@ -41,7 +41,7 @@ stored.
 ## apply
 
 ```text
-pbl apply <collection> --format kcat|frame
+pbl apply <collection> --input-format kcat|frame
   [--batch-size <n>]
   [--batch-bytes <size>]
   [--bloom-filter --expected-key-count <count>]
@@ -55,7 +55,7 @@ raw value can be exported and restored with its key.
 
 Flags:
 
-- `--format`: `kcat` text records or binary-safe `frame` records.
+- `--input-format` (`-i`): required; `kcat` text records or binary-safe `frame` records.
 - `--batch-size`: maximum records per write batch.
 - `--batch-bytes`: approximate bytes per write batch.
 - `--bloom-filter`: skip deletes for keys definitely absent from the
