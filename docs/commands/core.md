@@ -67,7 +67,7 @@ null output is shaped to the selected format.
 ## del
 
 ```text
-pbl del <collection> <key> [--fail-missing] [--sync[=true|false]]
+pbl del <collection> <key> [--missing skip|error] [--sync[=true|false]]
 ```
 
 Deletes one key. Missing keys are success by default so deletes are idempotent in
@@ -75,12 +75,12 @@ scripts.
 
 Flags:
 
-- `--fail-missing`: exit 2 if the key is absent.
+- `--missing`: `skip` (default) succeeds if the key is absent; `error` exits 2.
 - `--sync`: sync the data commit before returning (default `true`). Use
   `--sync=false` to disable it; Boolean values require `=`.
 
-Behind the scenes: `--fail-missing` checks existence before deleting. Without it,
-Pebble deletion is used directly.
+Behind the scenes: `--missing error` checks existence before deleting. With
+`--missing skip`, Pebble deletion is used directly.
 
 ## drop
 

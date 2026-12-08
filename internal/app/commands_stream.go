@@ -142,7 +142,7 @@ values from each object. Success writes no stdout.`,
 }
 
 func (c *cli) existsCommand() *cobra.Command {
-	var inputFormat, missing, keySep string
+	var inputFormat, keySep string
 	var fields []string
 	var invert bool
 	cmd := &cobra.Command{
@@ -152,13 +152,12 @@ func (c *cli) existsCommand() *cobra.Command {
 
 Matching records are emitted in input order, with lines re-terminated with LF.
 This includes CRLF input and unterminated final lines. Use --invert to emit
-missing records instead. --missing error fails on the first missing key.`,
+missing records instead. No matches still exit 0. For strict membership checks,
+use get-many --missing error and discard stdout; a missing key exits 2, or 6
+if output was already written.`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := validateFormat(cmd, "input-format", inputFormat, "line", "ndjson"); err != nil {
-				return err
-			}
-			if err := validateOneOf("missing", missing, "skip", "error"); err != nil {
 				return err
 			}
 			if err := requireInputFormat(cmd, inputFormat, "ndjson", "key-field", "key-sep"); err != nil {
@@ -177,9 +176,6 @@ missing records instead. --missing error fails on the first missing key.`,
 				if err != nil {
 					return storageErr(err)
 				}
-				if !found && missing == "error" {
-					return notFoundf("key %s not found", quoteText(string(rec.Key)))
-				}
 				if found != invert {
 					return runtimeWrap(codec.WriteLine(c.stdout, rec.Raw))
 				}
@@ -191,7 +187,6 @@ missing records instead. --missing error fails on the first missing key.`,
 	cmd.Flags().StringArrayVar(&fields, "key-field", nil, "ndjson string key field; repeat for compound keys")
 	cmd.Flags().StringVar(&keySep, "key-sep", ":", "one-byte compound key separator")
 	cmd.Flags().BoolVar(&invert, "invert", false, "pass missing records")
-	cmd.Flags().StringVar(&missing, "missing", "skip", "skip|error for missing keys")
 	return cmd
 }
 

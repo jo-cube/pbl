@@ -40,8 +40,8 @@ func TestCLIContextualErrors(t *testing.T) {
 		},
 		{
 			name: "membership", input: "absent\n",
-			args:   []string{"exists", "users", "--missing", "error"},
-			stderr: "pbl: exists \"users\": line 1: key \"absent\" not found\n", code: 2,
+			args:   []string{"get-many", "users", "--missing", "error"},
+			stderr: "pbl: get-many \"users\": line 1: key \"absent\" not found\n", code: 2,
 		},
 		{
 			name: "missing join", input: "{\"id\":\"absent\"}\n",

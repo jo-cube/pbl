@@ -107,6 +107,16 @@ Keep only records that are not in the set:
 cat incoming_ids.txt | pbl exists blocked --invert
 ```
 
+`exists` exits 0 even when no records match, with or without `--invert`. For
+strict membership validation, use:
+
+```sh
+cat incoming_ids.txt | pbl get-many blocked --missing error > /dev/null
+```
+
+The first missing key exits non-zero: 2, or 6 if output was already written,
+including when stdout is discarded.
+
 ## NDJSON Lookup And Join
 
 Import JSON objects keyed by a field:
@@ -236,6 +246,11 @@ D <key-bytes>\n<key>
 earlier committed batches remain stored.
 
 ## Collection Cleanup
+
+`del` succeeds when the key is absent by default (`--missing skip`). Use
+`pbl del users u1 --missing error` to require a present key and exit 2 otherwise.
+`del-many` always tolerates missing keys.
+
 
 Remove a collection and all its data:
 

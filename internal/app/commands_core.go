@@ -122,7 +122,7 @@ can skip them or emit a null-shaped record instead.`,
 }
 
 func (c *cli) delCommand() *cobra.Command {
-	var failMissing bool
+	var missing string
 	var sync bool
 	cmd := &cobra.Command{
 		Use:   "del <collection> <key>",
@@ -130,15 +130,18 @@ func (c *cli) delCommand() *cobra.Command {
 		Long: `Delete one key from a collection.
 
 Missing keys are success by default so delete is idempotent in scripts. Add
---fail-missing when absence should exit 2. Single-key deletes sync by default.`,
+--missing error when absence should exit 2. Single-key deletes sync by default.`,
 		Args: collectionKeyArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := validateFormat(cmd, "missing", missing, "skip", "error"); err != nil {
+				return err
+			}
 			s, err := c.openExisting()
 			if err != nil {
 				return err
 			}
 			defer c.closeStore(s)
-			if failMissing {
+			if missing == "error" {
 				found, err := s.Has(args[0], []byte(args[1]))
 				if err != nil {
 					return storageErr(err)
@@ -150,7 +153,7 @@ Missing keys are success by default so delete is idempotent in scripts. Add
 			return storageWrap(s.Delete(args[0], []byte(args[1]), c.dataWriteOptions(store.WriteOptions{Sync: sync})))
 		},
 	}
-	cmd.Flags().BoolVar(&failMissing, "fail-missing", false, "exit 2 if missing")
+	cmd.Flags().StringVar(&missing, "missing", "skip", "skip|error for missing keys")
 	addSyncFlag(cmd, &sync, true)
 	return cmd
 }

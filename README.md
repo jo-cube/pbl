@@ -87,6 +87,11 @@ cat users.ndjson | pbl import users --input-format ndjson --key-field id
 cat events.ndjson | pbl join users --on user_id --as user
 ```
 
+`exists` filters input and exits 0 when nothing matches. For strict membership,
+use `get-many --missing error` with stdout discarded; a missing key exits 2, or
+6 if output was already written. `del` skips absent keys by default; use
+`--missing error` to require a present key.
+
 ## Data Model
 
 One Pebble directory stores all collections. A collection is a named logical

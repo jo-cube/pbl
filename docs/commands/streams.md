@@ -56,7 +56,6 @@ pbl exists <collection>
   [--key-field <field>]
   [--key-sep <sep>]
   [--invert]
-  [--missing skip|error]
 ```
 
 Filters stdin by key existence and emits matching input lines in order.
@@ -65,7 +64,16 @@ Lines are re-terminated with LF, including CRLF input and unterminated final lin
 Flags:
 
 - `--invert`: emit missing records instead of existing records.
-- `--missing error`: fail on the first missing key instead of filtering it out.
+
+No matches still exit 0, with or without `--invert`. To check strict membership,
+use `get-many --missing error` and discard stdout:
+
+```sh
+cat keys.txt | pbl get-many users --missing error > /dev/null
+```
+
+This stops at the first missing key and exits non-zero: 2, or 6 if output was
+already written, even when stdout is discarded.
 
 Behind the scenes: `exists` is a membership test against the selected collection;
 it does not copy stored values into application memory.

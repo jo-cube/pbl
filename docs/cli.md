@@ -65,6 +65,17 @@ Boolean values require `=`: a bare `false` is read as a positional argument.
 Database initialization and new-collection metadata are always synced,
 independently of this flag.
 
+## Missing Keys
+
+`del --missing skip|error` defaults to `skip`; `error` exits 2 for an absent key.
+`get` defaults to `--missing error`, `get-many` to `--missing skip`, and `join`
+to `--missing null`. `del-many` always tolerates missing keys.
+
+`exists` is a filter with optional `--invert`, and exits 0 when nothing matches.
+For strict membership, use `get-many --missing error` with stdout discarded. It
+exits non-zero on the first missing key: 2, or 6 if output was already written,
+even when redirected to `/dev/null`.
+
 ## Formats
 
 Use `--input-format` (`-i`) for stdin and `--output-format` (`-o`) for stdout.
