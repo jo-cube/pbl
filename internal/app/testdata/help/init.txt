@@ -1,0 +1,15 @@
+Initialize the Pebble directory and write pbl storage metadata.
+
+Success writes no stdout. Use --if-not-exists in scripts that should tolerate an
+already-initialized compatible database.
+
+Usage:
+  pbl init [flags]
+
+Flags:
+  -h, --help            help for init
+      --if-not-exists   succeed if already initialized
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

@@ -16,8 +16,9 @@ func (c *cli) importCommand() *cobra.Command {
 	var batchSize int
 	var sync bool
 	cmd := &cobra.Command{
-		Use:   "import <collection> --input-format <format>",
-		Short: "Import records from stdin",
+		GroupID: "streams",
+		Use:     "import <collection> --input-format <format>",
+		Short:   "Import records from stdin",
 		Long: `Import records from stdin into a collection.
 
 Formats decide how input becomes keys and values: kv splits on the first tab,
@@ -203,8 +204,9 @@ func (c *cli) applyCommand() *cobra.Command {
 	var sync bool
 	var stats, bloomFilter bool
 	cmd := &cobra.Command{
-		Use:   "apply <collection> --input-format <format>",
-		Short: "Apply put/delete records from stdin",
+		GroupID: "streams",
+		Use:     "apply <collection> --input-format <format>",
+		Short:   "Apply put/delete records from stdin",
 		Long: `Apply an ordered stream of puts and deletes to a collection.
 
 The kcat format materializes compacted Kafka topics. The frame format is

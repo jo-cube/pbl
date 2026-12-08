@@ -1,0 +1,15 @@
+List logical collections in the database.
+
+Collection names come from metadata written by pbl, not from scanning physical
+Pebble keys.
+
+Usage:
+  pbl collections [flags]
+
+Flags:
+  -h, --help                   help for collections
+  -o, --output-format string   line|ndjson output (default "line")
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

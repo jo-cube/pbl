@@ -1,0 +1,20 @@
+Read keys from stdin and delete them from a collection in batches.
+
+Line input treats each line as a key. NDJSON input reads one or more --key-field
+values from each object. Success writes no stdout.
+
+Usage:
+  pbl del-many <collection> [flags]
+
+Flags:
+      --batch-bytes string      approx bytes per batch (default "4MB")
+      --batch-size int          max records per batch (default 1000)
+  -h, --help                    help for del-many
+  -i, --input-format string     line|ndjson input (default "line")
+      --key-field stringArray   ndjson string key field; repeat for compound keys
+      --key-sep string          one-byte compound key separator (default ":")
+      --sync                    sync data commits (default false); values require = (--sync=false)
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

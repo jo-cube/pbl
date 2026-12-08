@@ -11,8 +11,9 @@ import (
 func (c *cli) initCommand() *cobra.Command {
 	var ifNotExists bool
 	cmd := &cobra.Command{
-		Use:   "init",
-		Short: "Initialize a database",
+		GroupID: "database",
+		Use:     "init",
+		Short:   "Initialize a database",
 		Long: `Initialize the Pebble directory and write pbl storage metadata.
 
 Success writes no stdout. Use --if-not-exists in scripts that should tolerate an
@@ -39,8 +40,9 @@ func (c *cli) putCommand() *cobra.Command {
 	var stdinValue bool
 	var sync bool
 	cmd := &cobra.Command{
-		Use:   "put <collection> <key> <value>",
-		Short: "Store a key-value pair",
+		GroupID: "records",
+		Use:     "put <collection> <key> <value>",
+		Short:   "Store a key-value pair",
 		Long: `Store or replace one key in a collection.
 
 Without --stdin, the value is the third argument. With --stdin, pbl reads all
@@ -82,8 +84,9 @@ use --sync=false when throughput matters more than crash durability.`,
 func (c *cli) getCommand() *cobra.Command {
 	var format, missing string
 	cmd := &cobra.Command{
-		Use:   "get <collection> <key>",
-		Short: "Read a value",
+		GroupID: "records",
+		Use:     "get <collection> <key>",
+		Short:   "Read a value",
 		Long: `Read one key from a collection.
 
 Default line output is the value plus a newline. Use --output-format when downstream
@@ -125,8 +128,9 @@ func (c *cli) delCommand() *cobra.Command {
 	var missing string
 	var sync bool
 	cmd := &cobra.Command{
-		Use:   "del <collection> <key>",
-		Short: "Delete a key",
+		GroupID: "records",
+		Use:     "del <collection> <key>",
+		Short:   "Delete a key",
 		Long: `Delete one key from a collection.
 
 Missing keys are success by default so delete is idempotent in scripts. Add
@@ -161,8 +165,9 @@ Missing keys are success by default so delete is idempotent in scripts. Add
 func (c *cli) dropCommand() *cobra.Command {
 	var sync bool
 	cmd := &cobra.Command{
-		Use:   "drop <collection>",
-		Short: "Delete a collection and all its records",
+		GroupID: "database",
+		Use:     "drop <collection>",
+		Short:   "Delete a collection and all its records",
 		Long: `Atomically delete all records and metadata for one collection.
 
 An absent collection is success. The database must exist. The operation syncs

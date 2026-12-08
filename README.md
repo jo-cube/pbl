@@ -134,42 +134,10 @@ and new-collection metadata are always synced.
 
 ## Command Map
 
-Core operations:
-
-```text
-pbl init
-pbl put <collection> <key> <value>
-pbl get <collection> <key>
-pbl del <collection> <key>
-pbl drop <collection>
-```
-
-Ordered reads:
-
-```text
-pbl scan <collection> [--prefix <prefix>] [--start <start>] [--end <end>]
-  [--reverse] [--limit <n>] [--output-format kv|line|keys|raw|ndjson|keyed-ndjson|frame]
-pbl count <collection> [--prefix <prefix>] [--start <start>] [--end <end>]
-```
-
-Streaming workflows:
-
-```text
-pbl import <collection> --input-format kv|line|ndjson|raw|frame
-pbl get-many <collection>
-pbl del-many <collection>
-pbl exists <collection>
-pbl join <collection> --on <field> --as <field>
-pbl apply <collection> --input-format kcat|frame
-```
-
-Metadata:
-
-```text
-pbl collections
-pbl info
-pbl stats
-```
+Run `pbl --help` to choose a command by task: records, ordered reads, streams,
+or collections and database. Use `pbl <command> --help` for input/output,
+flags, and pasteable examples. See the [CLI command map](docs/cli.md#command-map)
+for all invocations and links to detailed command manuals.
 
 ## Docs
 

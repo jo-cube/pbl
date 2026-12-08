@@ -12,8 +12,9 @@ func (c *cli) getManyCommand() *cobra.Command {
 	var inputFormat, format, missing, keySep string
 	var fields []string
 	cmd := &cobra.Command{
-		Use:   "get-many <collection>",
-		Short: "Read keys from stdin and emit values",
+		GroupID: "streams",
+		Use:     "get-many <collection>",
+		Short:   "Read keys from stdin and emit values",
 		Long: `Read lookup keys from stdin and emit matching values in the same order.
 
 Line input treats each line as a key. NDJSON input reads one or more --key-field
@@ -70,8 +71,9 @@ func (c *cli) delManyCommand() *cobra.Command {
 	var batchSize int
 	var sync bool
 	cmd := &cobra.Command{
-		Use:   "del-many <collection>",
-		Short: "Read keys from stdin and delete them",
+		GroupID: "streams",
+		Use:     "del-many <collection>",
+		Short:   "Read keys from stdin and delete them",
 		Long: `Read keys from stdin and delete them from a collection in batches.
 
 Line input treats each line as a key. NDJSON input reads one or more --key-field
@@ -146,8 +148,9 @@ func (c *cli) existsCommand() *cobra.Command {
 	var fields []string
 	var invert bool
 	cmd := &cobra.Command{
-		Use:   "exists <collection>",
-		Short: "Filter stdin by key existence",
+		GroupID: "streams",
+		Use:     "exists <collection>",
+		Short:   "Filter stdin by key existence",
 		Long: `Filter stdin records by whether their key exists in a collection.
 
 Matching records are emitted in input order, with lines re-terminated with LF.
@@ -194,8 +197,9 @@ func (c *cli) joinCommand() *cobra.Command {
 	var asField, missing, keySep string
 	var fields []string
 	cmd := &cobra.Command{
-		Use:   "join <collection> --on <field> --as <field>",
-		Short: "Join NDJSON stdin with stored JSON values",
+		GroupID: "streams",
+		Use:     "join <collection> --on <field> --as <field>",
+		Short:   "Join NDJSON stdin with stored JSON values",
 		Long: `Attach stored JSON values to NDJSON input records in input order.
 
 Repeat --on to construct compound keys in the same order as import's --key-field.

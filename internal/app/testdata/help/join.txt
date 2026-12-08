@@ -1,0 +1,18 @@
+Attach stored JSON values to NDJSON input records in input order.
+
+Repeat --on to construct compound keys in the same order as import's --key-field.
+--as names the output field. Missing keys attach null by default.
+
+Usage:
+  pbl join <collection> --on <field> --as <field> [flags]
+
+Flags:
+      --as string        output field for stored JSON value
+  -h, --help             help for join
+      --key-sep string   one-byte compound key separator (default ":")
+      --missing string   null|skip|error for missing keys (default "null")
+      --on stringArray   ndjson string key field; repeat for compound keys
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

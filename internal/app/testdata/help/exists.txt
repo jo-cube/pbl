@@ -1,0 +1,21 @@
+Filter stdin records by whether their key exists in a collection.
+
+Matching records are emitted in input order, with lines re-terminated with LF.
+This includes CRLF input and unterminated final lines. Use --invert to emit
+missing records instead. No matches still exit 0. For strict membership checks,
+use get-many --missing error and discard stdout; a missing key exits 2, or 6
+if output was already written.
+
+Usage:
+  pbl exists <collection> [flags]
+
+Flags:
+  -h, --help                    help for exists
+  -i, --input-format string     line|ndjson input (default "line")
+      --invert                  pass missing records
+      --key-field stringArray   ndjson string key field; repeat for compound keys
+      --key-sep string          one-byte compound key separator (default ":")
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

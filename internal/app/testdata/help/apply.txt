@@ -1,0 +1,24 @@
+Apply an ordered stream of puts and deletes to a collection.
+
+The kcat format materializes compacted Kafka topics. The frame format is
+binary-safe for custom producers. Writes are batched and not synced unless
+--sync is set. Success writes no stdout; --stats writes ingest metrics to
+stderr. Use --bloom-filter with --expected-key-count to skip deletes for keys
+definitely absent from the collection.
+
+Usage:
+  pbl apply <collection> --input-format <format> [flags]
+
+Flags:
+      --batch-bytes string          approx bytes per batch (default "4MB")
+      --batch-size int              max records per batch (default 1000)
+      --bloom-filter                skip deletes for keys definitely absent from the collection
+      --expected-key-count string   expected distinct stored or incoming put keys; supports decimal K, M, B; requires --bloom-filter
+  -h, --help                        help for apply
+  -i, --input-format string         kcat|frame input
+      --stats                       write ingest stats to stderr
+      --sync                        sync data commits (default false); values require = (--sync=false)
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

@@ -1,0 +1,17 @@
+Store or replace one key in a collection.
+
+Without --stdin, the value is the third argument. With --stdin, pbl reads all
+stdin bytes as the value, including newlines. Single-key writes sync by default;
+use --sync=false when throughput matters more than crash durability.
+
+Usage:
+  pbl put <collection> <key> <value> [flags]
+
+Flags:
+  -h, --help    help for put
+      --stdin   read value from stdin
+      --sync    sync data commits; values require = (--sync=false) (default true)
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

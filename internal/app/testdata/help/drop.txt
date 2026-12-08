@@ -1,0 +1,15 @@
+Atomically delete all records and metadata for one collection.
+
+An absent collection is success. The database must exist. The operation syncs
+by default and writes no stdout. Disk space is reclaimed by Pebble compaction.
+
+Usage:
+  pbl drop <collection> [flags]
+
+Flags:
+  -h, --help   help for drop
+      --sync   sync data commits; values require = (--sync=false) (default true)
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

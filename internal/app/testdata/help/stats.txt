@@ -1,0 +1,16 @@
+Show Pebble storage metrics for the database directory.
+
+The default output is stable and small. --raw includes Pebble's raw metrics dump
+for debugging and may change with Pebble releases.
+
+Usage:
+  pbl stats [flags]
+
+Flags:
+  -h, --help                   help for stats
+  -o, --output-format string   text|ndjson output (default "text")
+      --raw                    include raw Pebble metrics
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

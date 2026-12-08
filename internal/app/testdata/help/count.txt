@@ -1,0 +1,17 @@
+Print the exact number of matching keys, followed by a newline.
+
+Uses the same --prefix, --start, and --end selection as scan. Visits matching
+keys without fetching values; an empty or absent collection counts as zero.
+
+Usage:
+  pbl count <collection> [flags]
+
+Flags:
+      --end string      exclusive key bound; omitted means no upper bound
+  -h, --help            help for count
+      --prefix string   key prefix filter
+      --start string    inclusive key bound; omitted means no lower bound
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

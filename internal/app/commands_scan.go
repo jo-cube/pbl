@@ -12,8 +12,9 @@ func (c *cli) scanCommand() *cobra.Command {
 	var selection selectionOptions
 	var opts scanOptions
 	cmd := &cobra.Command{
-		Use:   "scan <collection>",
-		Short: "Scan collection records in key order",
+		GroupID: "reads",
+		Use:     "scan <collection>",
+		Short:   "Scan collection records in key order",
 		Long: `Emit records ordered by raw key bytes, optionally in reverse.
 
 --prefix, --start (inclusive), and --end (exclusive) select their intersection.
@@ -47,8 +48,9 @@ Default output is key<TAB>value; --output-format frame provides lossless export.
 func (c *cli) countCommand() *cobra.Command {
 	var selection selectionOptions
 	cmd := &cobra.Command{
-		Use:   "count <collection>",
-		Short: "Count keys in a collection or selection",
+		GroupID: "reads",
+		Use:     "count <collection>",
+		Short:   "Count keys in a collection or selection",
 		Long: `Print the exact number of matching keys, followed by a newline.
 
 Uses the same --prefix, --start, and --end selection as scan. Visits matching
@@ -80,8 +82,9 @@ keys without fetching values; an empty or absent collection counts as zero.`,
 func (c *cli) collectionsCommand() *cobra.Command {
 	var format string
 	cmd := &cobra.Command{
-		Use:   "collections",
-		Short: "List collections",
+		GroupID: "database",
+		Use:     "collections",
+		Short:   "List collections",
 		Long: `List logical collections in the database.
 
 Collection names come from metadata written by pbl, not from scanning physical
@@ -125,8 +128,9 @@ Pebble keys.`,
 func (c *cli) infoCommand() *cobra.Command {
 	var format string
 	cmd := &cobra.Command{
-		Use:   "info",
-		Short: "Show database information",
+		GroupID: "database",
+		Use:     "info",
+		Short:   "Show database information",
 		Long: `Show pbl metadata for the database directory.
 
 The collection count comes from collection metadata, not by scanning data keys.`,
@@ -166,8 +170,9 @@ func (c *cli) statsCommand() *cobra.Command {
 	var format string
 	var raw bool
 	cmd := &cobra.Command{
-		Use:   "stats",
-		Short: "Show storage metrics",
+		GroupID: "database",
+		Use:     "stats",
+		Short:   "Show storage metrics",
 		Long: `Show Pebble storage metrics for the database directory.
 
 The default output is stable and small. --raw includes Pebble's raw metrics dump

@@ -1,0 +1,56 @@
+Local ordered key-value storage for shell workflows.
+
+One pbl process opens a database at a time, readers included.
+Stage same-database pipeline steps through a file.
+stdout is data; diagnostics go to stderr. Streams preserve input order.
+
+Exit codes:
+  0 success
+  1 runtime error
+  2 not found / no required match
+  3 bad usage
+  4 bad input data
+  5 storage / open / lock error
+  6 partial failure after stdout began
+
+Docs: docs/usage.md (workflows), docs/cli.md (reference),
+      docs/commands/ (command manuals).
+
+Usage:
+  pbl [flags]
+  pbl [command]
+
+Records:
+  del         Delete a key
+  get         Read a value
+  put         Store a key-value pair
+
+Ordered reads:
+  count       Count keys in a collection or selection
+  scan        Scan collection records in key order
+
+Streams:
+  apply       Apply put/delete records from stdin
+  del-many    Read keys from stdin and delete them
+  exists      Filter stdin by key existence
+  get-many    Read keys from stdin and emit values
+  import      Import records from stdin
+  join        Join NDJSON stdin with stored JSON values
+
+Collections and database:
+  collections List collections
+  drop        Delete a collection and all its records
+  info        Show database information
+  init        Initialize a database
+  stats       Show storage metrics
+
+Help:
+  help        Help about any command
+
+Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+  -h, --help        help for pbl
+      --quiet       suppress diagnostics on stderr
+  -v, --version     version for pbl
+
+Use "pbl [command] --help" for more information about a command.

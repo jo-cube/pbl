@@ -1,0 +1,17 @@
+Read one key from a collection.
+
+Default line output is the value plus a newline. Use --output-format when downstream
+tools need key/value or NDJSON output. Missing keys exit 2 by default; --missing
+can skip them or emit a null-shaped record instead.
+
+Usage:
+  pbl get <collection> <key> [flags]
+
+Flags:
+  -h, --help                   help for get
+      --missing string         error|skip|null for missing keys (default "error")
+  -o, --output-format string   line|raw|kv|ndjson|keyed-ndjson output (default "line")
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

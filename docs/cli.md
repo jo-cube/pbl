@@ -10,6 +10,11 @@ For expanded command behavior, parameters, and behind-the-scenes notes, see the
 pbl [global flags] <command> [command flags] [args]
 ```
 
+Use `pbl --help` for commands grouped by task, or `pbl <command> --help`
+(equivalently `pbl help <command>`) for input/output, flags, and examples.
+Requested help goes to stdout. Unknown commands and help topics are
+[usage errors](#exit-codes) reported on stderr.
+
 ## Global Flags
 
 ```text
@@ -139,17 +144,15 @@ committed.
 
 ## Command Map
 
-Core commands:
+Records:
 
 ```text
-pbl init
 pbl put <collection> <key> <value>
 pbl get <collection> <key>
 pbl del <collection> <key>
-pbl drop <collection>
 ```
 
-See [commands/core.md](commands/core.md).
+See [core commands](commands/core.md).
 
 Ordered reads:
 
@@ -159,35 +162,30 @@ pbl scan <collection> [--prefix <prefix>] [--start <start>] [--end <end>]
 pbl count <collection> [--prefix <prefix>] [--start <start>] [--end <end>]
 ```
 
-See [commands/ordered-reads.md](commands/ordered-reads.md).
+See [ordered reads](commands/ordered-reads.md).
 
-Import and apply:
+Streams:
 
 ```text
 pbl import <collection> --input-format kv|line|ndjson|raw|frame
-pbl apply <collection> --input-format kcat|frame \
-  [--bloom-filter --expected-key-count <count>]
-```
-
-See [commands/import-apply.md](commands/import-apply.md).
-
-Stream commands:
-
-```text
+pbl apply <collection> --input-format kcat|frame
 pbl get-many <collection>
 pbl del-many <collection>
 pbl exists <collection>
 pbl join <collection> --on <field> --as <field>
 ```
 
-See [commands/streams.md](commands/streams.md).
+See [import and apply](commands/import-apply.md) and
+[stream commands](commands/streams.md).
 
-Metadata:
+Collections and database:
 
 ```text
+pbl init
 pbl collections
+pbl drop <collection>
 pbl info
 pbl stats
 ```
 
-See [commands/metadata.md](commands/metadata.md).
+See [init and drop](commands/core.md) and [metadata commands](commands/metadata.md).

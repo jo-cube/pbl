@@ -1,0 +1,29 @@
+Import records from stdin into a collection.
+
+Formats decide how input becomes keys and values: kv splits on the first tab,
+line stores each line, ndjson reads fields from JSON objects, and raw stores all
+stdin bytes under --key. Frame restores binary-safe put records; use apply for
+put/delete streams. Import writes are batched and not synced unless --sync is set.
+
+--duplicates chooses replace (default), keep (stored or first input value wins),
+or error (exit 4 on an existing or repeated key). Raw keep can return without
+reading stdin when the key already exists.
+
+Usage:
+  pbl import <collection> --input-format <format> [flags]
+
+Flags:
+      --batch-bytes string      approx bytes per batch (default "4MB")
+      --batch-size int          max records per batch (default 1000)
+      --duplicates string       replace|keep|error for existing or repeated keys (default "replace")
+  -h, --help                    help for import
+  -i, --input-format string     kv|line|ndjson|raw|frame input
+      --key string              key for raw input
+      --key-field stringArray   ndjson string key field; repeat for compound keys
+      --key-mode string         value|line-number key mode for line input (default "value")
+      --key-sep string          one-byte compound key separator (default ":")
+      --sync                    sync data commits (default false); values require = (--sync=false)
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

@@ -89,15 +89,24 @@ func (c *cli) command() *cobra.Command {
 	}
 	root := &cobra.Command{
 		Use:   "pbl",
-		Short: "Pebble-backed key-value CLI",
-		Long: `pbl stores ordered byte keys and opaque byte values in one local Pebble
-directory. Collections are logical keyspaces inside that one directory.
+		Short: "Local ordered key-value storage for shell workflows",
+		Long: `Local ordered key-value storage for shell workflows.
 
-One pbl process opens a database at a time, readers included. Run same-database pipeline steps through a file.
+One pbl process opens a database at a time, readers included.
+Stage same-database pipeline steps through a file.
+stdout is data; diagnostics go to stderr. Streams preserve input order.
 
-stdout is data; diagnostics go to stderr. Stream commands preserve input order.
-Write commands that create records initialize the database when needed. Read,
-delete, metadata, and stream read commands require the database directory to exist.`,
+Exit codes:
+  0 success
+  1 runtime error
+  2 not found / no required match
+  3 bad usage
+  4 bad input data
+  5 storage / open / lock error
+  6 partial failure after stdout began
+
+Docs: docs/usage.md (workflows), docs/cli.md (reference),
+      docs/commands/ (command manuals).`,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		Version:       buildinfo.Version(),
@@ -108,7 +117,33 @@ delete, metadata, and stream read commands require the database directory to exi
 	root.SetVersionTemplate("pbl {{.Version}}\n")
 	root.CompletionOptions.DisableDefaultCmd = true
 	root.PersistentFlags().StringVarP(&c.dbPath, "db", "d", c.dbPath, "database directory; overrides PBL_DB")
+	// Keep help's fallback stable when PBL_DB supplies the runtime path.
+	root.PersistentFlags().Lookup("db").DefValue = ".pbl"
 	root.PersistentFlags().BoolVar(&c.quiet, "quiet", false, "suppress diagnostics on stderr")
+	root.AddGroup(
+		&cobra.Group{ID: "records", Title: "Records:"},
+		&cobra.Group{ID: "reads", Title: "Ordered reads:"},
+		&cobra.Group{ID: "streams", Title: "Streams:"},
+		&cobra.Group{ID: "database", Title: "Collections and database:"},
+		&cobra.Group{ID: "help", Title: "Help:"},
+	)
+	root.SetHelpCommand(&cobra.Command{
+		Use:     "help [command]",
+		Short:   "Help about any command",
+		GroupID: "help",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			target, remaining, err := root.Find(args)
+			if err != nil {
+				return usageErr(err)
+			}
+			if len(remaining) > 0 {
+				return usagef("unknown command %s for %s", quoteText(remaining[0]), quoteText(target.CommandPath()))
+			}
+			target.InitDefaultHelpFlag()
+			target.InitDefaultVersionFlag()
+			return target.Help()
+		},
+	})
 	root.AddCommand(
 		c.initCommand(),
 		c.putCommand(),

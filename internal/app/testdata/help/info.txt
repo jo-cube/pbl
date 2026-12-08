@@ -1,0 +1,14 @@
+Show pbl metadata for the database directory.
+
+The collection count comes from collection metadata, not by scanning data keys.
+
+Usage:
+  pbl info [flags]
+
+Flags:
+  -h, --help                   help for info
+  -o, --output-format string   text|ndjson output (default "text")
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

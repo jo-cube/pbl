@@ -1,0 +1,20 @@
+Read lookup keys from stdin and emit matching values in the same order.
+
+Line input treats each line as a key. NDJSON input reads one or more --key-field
+values from each object. Missing keys are skipped by default.
+Default line output adds a newline to each value; raw concatenates value bytes.
+
+Usage:
+  pbl get-many <collection> [flags]
+
+Flags:
+  -h, --help                    help for get-many
+  -i, --input-format string     line|ndjson input (default "line")
+      --key-field stringArray   ndjson string key field; repeat for compound keys
+      --key-sep string          one-byte compound key separator (default ":")
+      --missing string          skip|null|error for missing keys (default "skip")
+  -o, --output-format string    line|raw|kv|ndjson|keyed-ndjson output (default "line")
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

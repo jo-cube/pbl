@@ -1,0 +1,16 @@
+Delete one key from a collection.
+
+Missing keys are success by default so delete is idempotent in scripts. Add
+--missing error when absence should exit 2. Single-key deletes sync by default.
+
+Usage:
+  pbl del <collection> <key> [flags]
+
+Flags:
+  -h, --help             help for del
+      --missing string   skip|error for missing keys (default "skip")
+      --sync             sync data commits; values require = (--sync=false) (default true)
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

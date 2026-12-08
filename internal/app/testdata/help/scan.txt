@@ -1,0 +1,21 @@
+Emit records ordered by raw key bytes, optionally in reverse.
+
+--prefix, --start (inclusive), and --end (exclusive) select their intersection.
+Omitted range bounds are open. --limit stops after that many matching records.
+Default output is key<TAB>value; --output-format frame provides lossless export.
+
+Usage:
+  pbl scan <collection> [flags]
+
+Flags:
+      --end string             exclusive key bound; omitted means no upper bound
+  -h, --help                   help for scan
+      --limit int              max records; 0 means all
+  -o, --output-format string   kv|line|keys|raw|ndjson|keyed-ndjson|frame output (default "kv")
+      --prefix string          key prefix filter
+      --reverse                scan in descending key order
+      --start string           inclusive key bound; omitted means no lower bound
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr
