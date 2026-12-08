@@ -145,8 +145,9 @@ func (c *cli) existsCommand() *cobra.Command {
 		Short: "Filter stdin by key existence",
 		Long: `Filter stdin records by whether their key exists in a collection.
 
-Matching records are emitted unchanged, preserving input order. Use --invert to
-emit missing records instead. --missing error fails on the first missing key.`,
+Matching records are emitted in input order, with lines re-terminated with LF.
+This includes CRLF input and unterminated final lines. Use --invert to emit
+missing records instead. --missing error fails on the first missing key.`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := validateOneOf("input-format", inputFormat, "line", "ndjson"); err != nil {

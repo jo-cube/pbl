@@ -32,6 +32,12 @@ exist.
 An empty uninitialized Pebble database may be initialized by a write command.
 A non-empty Pebble database without pbl format metadata is rejected.
 
+## Database Access
+
+One pbl process opens a database directory at a time, readers included.
+Concurrent opens fail with exit code 5. See [Pipelines on one database](usage.md#pipelines-on-one-database)
+for staging steps through a file and detecting pipeline failures.
+
 ## Exit Codes
 
 ```text
@@ -43,6 +49,8 @@ A non-empty Pebble database without pbl format metadata is rejected.
 5 storage/open/lock error
 6 partial failure after stdout output began
 ```
+
+Exit-6 diagnostics end with `; stdout is incomplete`.
 
 ## Durability
 

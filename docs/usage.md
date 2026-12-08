@@ -19,6 +19,22 @@ Write commands that create records initialize the database when needed. Read,
 delete, metadata, and stream lookup commands require the database directory to
 already exist.
 
+## Pipelines on one database
+
+Follow the [database access rule](cli.md#database-access) by staging dependent
+steps through a file, so their database opens happen in sequence:
+
+```sh
+set -o pipefail
+pbl scan users --format kv > users.tsv &&
+  pbl import users-copy --format kv < users.tsv
+```
+
+In Bash or Zsh, `set -o pipefail` makes a pipeline fail when any step fails.
+Without it, `pbl scan A | pbl import B --format kv` can report success: `scan`
+fails to open the busy database while `import` exits 0 after receiving no records.
+Staging avoids competing opens; `pipefail` exposes upstream failures in pipelines.
+
 ## Key/Value Table
 
 Import tab-separated rows:

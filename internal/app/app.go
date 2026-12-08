@@ -96,6 +96,8 @@ func (c *cli) command() *cobra.Command {
 		Long: `pbl stores ordered byte keys and opaque byte values in one local Pebble
 directory. Collections are logical keyspaces inside that one directory.
 
+One pbl process opens a database at a time, readers included. Run same-database pipeline steps through a file.
+
 stdout is data; diagnostics go to stderr. Stream commands preserve input order.
 Write commands that create records initialize the database when needed. Read,
 delete, metadata, and stream read commands require the database directory to exist.`,

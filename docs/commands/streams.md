@@ -53,7 +53,8 @@ pbl exists <collection>
   [--missing skip|error]
 ```
 
-Filters stdin by key existence and emits original input records unchanged.
+Filters stdin by key existence and emits matching input lines in order.
+Lines are re-terminated with LF, including CRLF input and unterminated final lines.
 
 Flags:
 
