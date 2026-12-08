@@ -9,9 +9,12 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func addSyncFlags(cmd *cobra.Command, opts *syncOptions) {
-	cmd.Flags().BoolVar(&opts.sync, "sync", false, "fsync each commit")
-	cmd.Flags().BoolVar(&opts.noSync, "no-sync", false, "skip fsync")
+func addSyncFlag(cmd *cobra.Command, sync *bool, def bool) {
+	usage := "sync data commits; values require = (--sync=false)"
+	if !def {
+		usage = "sync data commits (default false); values require = (--sync=false)"
+	}
+	cmd.Flags().BoolVar(sync, "sync", def, usage)
 }
 
 func addSelectionFlags(cmd *cobra.Command, opts *selectionOptions) {
@@ -93,13 +96,6 @@ func validateMissingOutput(cmd *cobra.Command, missing, format string) error {
 	return nil
 }
 
-func validateSync(opts syncOptions) error {
-	if opts.sync && opts.noSync {
-		return usagef("--sync and --no-sync cannot both be set")
-	}
-	return nil
-}
-
 func validateBatchSize(n int) error {
 	if n <= 0 {
 		return usagef("--batch-size must be greater than 0")
@@ -132,16 +128,6 @@ func validateNDJSONKeyFields(format string, fields []string, sep string) error {
 		return usagef("compound ndjson keys require a one-byte --key-sep")
 	}
 	return nil
-}
-
-func writeSync(opts syncOptions, def bool) bool {
-	if opts.sync {
-		return true
-	}
-	if opts.noSync {
-		return false
-	}
-	return def
 }
 
 func parseSize(s string) (int, error) {

@@ -1,5 +1,8 @@
 # Import And Apply
 
+Database initialization and new-collection metadata are always synced,
+independently of `--sync`.
+
 ## import
 
 ```text
@@ -11,7 +14,7 @@ pbl import <collection> --input-format kv|line|ndjson|raw
   [--batch-size <n>]
   [--batch-bytes <size>]
   [--ignore-duplicates|--fail-on-duplicate]
-  [--sync|--no-sync]
+  [--sync[=true|false]]
 ```
 
 Imports records from stdin. Existing values are replaced by default.
@@ -33,8 +36,8 @@ Flags:
   `K`, `KB`, `M`, or `MB`.
 - `--ignore-duplicates`: keep the first existing or input value for each key.
 - `--fail-on-duplicate`: exit 4 on existing or repeated input keys.
-- `--sync`: fsync every committed batch.
-- `--no-sync`: explicitly keep the bulk-write default of not syncing each batch.
+- `--sync`: sync each data commit (default `false`). Use `--sync=true` or
+  `--sync` to enable it, and `--sync=false` to disable it; values require `=`.
 
 Behind the scenes: import initializes the database if needed, ensures collection
 metadata exists, batches writes, and rejects empty user keys. NDJSON key fields
@@ -49,7 +52,7 @@ pbl apply <collection> --input-format kcat|frame
   [--batch-bytes <size>]
   [--bloom-filter --expected-key-count <count>]
   [--stats]
-  [--sync|--no-sync]
+  [--sync[=true|false]]
 ```
 
 Applies an ordered stream of puts and deletes. Success writes no stdout.
@@ -67,8 +70,8 @@ Flags:
   required with `--bloom-filter`. Counts accept plain numbers or decimal `K`,
   `M`, and `B` suffixes.
 - `--stats`: after success, write ingest stats to stderr.
-- `--sync`: fsync every committed batch.
-- `--no-sync`: explicitly keep the bulk-write default of not syncing each batch.
+- `--sync`: sync each data commit (default `false`). Use `--sync=true` or
+  `--sync` to enable it, and `--sync=false` to disable it; values require `=`.
 
 Behind the scenes: `apply` materializes the latest state from an ordered stream.
 It batches writes and deletes, then commits each batch to Pebble. If input fails

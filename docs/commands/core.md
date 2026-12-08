@@ -1,5 +1,8 @@
 # Core Commands
 
+`--sync` controls data commits. Database initialization and new-collection
+metadata are always synced.
+
 ## init
 
 ```text
@@ -20,8 +23,8 @@ that version check before normal reads and writes.
 ## put
 
 ```text
-pbl put <collection> <key> <value> [--sync|--no-sync]
-pbl put <collection> <key> --stdin [--sync|--no-sync]
+pbl put <collection> <key> <value> [--sync[=true|false]]
+pbl put <collection> <key> --stdin [--sync[=true|false]]
 ```
 
 Stores or replaces one value. Without `--stdin`, `<value>` is the third
@@ -31,8 +34,8 @@ value.
 Flags:
 
 - `--stdin`: read the value from stdin instead of argv.
-- `--sync`: fsync before returning.
-- `--no-sync`: skip fsync for faster writes with weaker crash durability.
+- `--sync`: sync the data commit before returning (default `true`). Use
+  `--sync=false` to disable it; Boolean values require `=`.
 
 Behind the scenes: `put` initializes the database if needed and writes collection
 metadata before storing the key.
@@ -64,7 +67,7 @@ null output is shaped to the selected format.
 ## del
 
 ```text
-pbl del <collection> <key> [--fail-missing] [--sync|--no-sync]
+pbl del <collection> <key> [--fail-missing] [--sync[=true|false]]
 ```
 
 Deletes one key. Missing keys are success by default so deletes are idempotent in
@@ -73,8 +76,8 @@ scripts.
 Flags:
 
 - `--fail-missing`: exit 2 if the key is absent.
-- `--sync`: fsync before returning.
-- `--no-sync`: skip fsync for faster writes with weaker crash durability.
+- `--sync`: sync the data commit before returning (default `true`). Use
+  `--sync=false` to disable it; Boolean values require `=`.
 
 Behind the scenes: `--fail-missing` checks existence before deleting. Without it,
 Pebble deletion is used directly.
@@ -82,14 +85,15 @@ Pebble deletion is used directly.
 ## drop
 
 ```text
-pbl drop <collection> [--sync|--no-sync]
+pbl drop <collection> [--sync[=true|false]]
 ```
 
 Deletes every record and the collection metadata. Success writes no stdout.
 An absent collection is success, so repeated drops are idempotent. The database
 must exist. A later put, import, or apply can recreate the collection.
 
-The operation syncs by default. `--no-sync` skips fsync.
+The operation syncs by default. `--sync=false` disables the commit sync; Boolean
+values require `=`.
 
 Behind the scenes: a single Pebble batch deletes the collection key range and
 its metadata atomically. No per-key scan or delete list is needed. Other

@@ -337,7 +337,7 @@ func TestCLIRejectsInvalidAndConflictingFlags(t *testing.T) {
 		args []string
 	}{
 		{"format", []string{"collections", "--output-format", "yaml"}},
-		{"sync", []string{"put", "users", "a", "A", "--sync", "--no-sync"}},
+		{"sync", []string{"put", "users", "a", "A", "--sync=x"}},
 		{"duplicates", []string{"import", "users", "--input-format", "kv", "--fail-on-duplicate", "--ignore-duplicates"}},
 		{"range", []string{"scan", "users", "--start", "z", "--end", "a"}},
 		{"frame shaping", []string{"scan", "users", "--output-format", "frame", "--keys-only"}},
@@ -348,7 +348,7 @@ func TestCLIRejectsInvalidAndConflictingFlags(t *testing.T) {
 		{"negative limit", []string{"scan", "users", "--limit", "-1"}},
 		{"count range", []string{"count", "users", "--start", "z", "--end", "a"}},
 		{"drop collection", []string{"drop", "bad/name"}},
-		{"drop sync", []string{"drop", "users", "--sync", "--no-sync"}},
+		{"drop sync", []string{"drop", "users", "--sync=x"}},
 		{"join fields", []string{"join", "users", "--as", "user"}},
 	}
 	for _, tc := range cases {

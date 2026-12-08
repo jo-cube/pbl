@@ -37,10 +37,13 @@ pbl del-many <collection>
   [--key-sep <sep>]
   [--batch-size <n>]
   [--batch-bytes <size>]
-  [--sync|--no-sync]
+  [--sync[=true|false]]
 ```
 
 Reads keys from stdin and deletes them in batches. Success writes no stdout.
+`--sync` defaults to `false`; set it to sync each data batch. Use `--sync=false`
+to disable it; Boolean values require `=`. Database initialization and
+new-collection metadata are always synced independently of this flag.
 
 Behind the scenes: deletes are batched like import records. Missing keys are not
 an error.

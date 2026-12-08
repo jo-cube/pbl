@@ -64,17 +64,13 @@ func (w *countingWriter) Write(p []byte) (int, error) {
 }
 
 type cli struct {
-	stdin    io.Reader
-	stdout   io.Writer
-	stderr   io.Writer
-	dbPath   string
-	quiet    bool
-	closeErr error
-}
-
-type syncOptions struct {
-	sync   bool
-	noSync bool
+	stdin       io.Reader
+	stdout      io.Writer
+	stderr      io.Writer
+	dbPath      string
+	quiet       bool
+	closeErr    error
+	onDataWrite func(store.WriteOptions)
 }
 
 type selectionOptions struct {
@@ -169,4 +165,11 @@ func (c *cli) openError(err error) error {
 
 func (c *cli) closeStore(s *store.Store) {
 	c.closeErr = errors.Join(c.closeErr, s.Close())
+}
+
+func (c *cli) dataWriteOptions(opts store.WriteOptions) store.WriteOptions {
+	if c.onDataWrite != nil {
+		c.onDataWrite(opts)
+	}
+	return opts
 }

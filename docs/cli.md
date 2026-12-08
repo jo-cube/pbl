@@ -60,8 +60,10 @@ either case exits 6 if bytes were already written to stdout.
 Single-key writes and collection drops sync by default. Bulk commands (`import`,
 `apply`, and `del-many`) batch records and do not sync each batch unless `--sync`
 is set.
-Use `--no-sync` on single-key writes when throughput matters more than crash
-durability.
+Use `--sync=false` on `put`, `del`, or `drop` to disable data-commit sync.
+Boolean values require `=`: a bare `false` is read as a positional argument.
+Database initialization and new-collection metadata are always synced,
+independently of this flag.
 
 ## Formats
 

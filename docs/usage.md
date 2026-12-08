@@ -35,6 +35,14 @@ Without it, `pbl scan A | pbl import B --input-format kv` can report success: `s
 fails to open the busy database while `import` exits 0 after receiving no records.
 Staging avoids competing opens; `pipefail` exposes upstream failures in pipelines.
 
+## Durability
+
+`put`, `del`, and `drop` default to `--sync=true`. Bulk commands (`import`,
+`apply`, and `del-many`) default to `--sync=false`; add `--sync` to sync each
+data commit. Values require `=`: use `--sync=false` to disable sync, because a
+bare `false` is a positional argument. Database initialization and new-collection
+metadata are always synced.
+
 ## Key/Value Table
 
 Import tab-separated rows:

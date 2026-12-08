@@ -118,6 +118,11 @@ start <= key < end
 
 Stream commands preserve input order. Diagnostics go to stderr; stdout is data.
 
+`put`, `del`, and `drop` sync data commits by default; `import`, `apply`, and
+`del-many` default to no data-commit sync. Use `--sync` to enable it or
+`--sync=false` to disable it. Boolean values require `=`. Database initialization
+and new-collection metadata are always synced.
+
 ## Command Map
 
 Core operations:

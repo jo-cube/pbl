@@ -37,7 +37,7 @@ already-initialized compatible database.`,
 
 func (c *cli) putCommand() *cobra.Command {
 	var stdinValue bool
-	var sync syncOptions
+	var sync bool
 	cmd := &cobra.Command{
 		Use:   "put <collection> <key> <value>",
 		Short: "Store a key-value pair",
@@ -45,7 +45,7 @@ func (c *cli) putCommand() *cobra.Command {
 
 Without --stdin, the value is the third argument. With --stdin, pbl reads all
 stdin bytes as the value, including newlines. Single-key writes sync by default;
-use --no-sync only when throughput matters more than crash durability.`,
+use --sync=false when throughput matters more than crash durability.`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if stdinValue {
 				return collectionKeyArgs(2)(cmd, args)
@@ -53,9 +53,6 @@ use --no-sync only when throughput matters more than crash durability.`,
 			return collectionKeyArgs(3)(cmd, args)
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateSync(sync); err != nil {
-				return err
-			}
 			var value []byte
 			if stdinValue {
 				b, err := codec.ReadRaw(c.stdin)
@@ -74,11 +71,11 @@ use --no-sync only when throughput matters more than crash durability.`,
 				return err
 			}
 			defer c.closeStore(s)
-			return storageWrap(s.Put(args[0], []byte(args[1]), value, store.WriteOptions{Sync: writeSync(sync, true)}))
+			return storageWrap(s.Put(args[0], []byte(args[1]), value, c.dataWriteOptions(store.WriteOptions{Sync: sync})))
 		},
 	}
 	cmd.Flags().BoolVar(&stdinValue, "stdin", false, "read value from stdin")
-	addSyncFlags(cmd, &sync)
+	addSyncFlag(cmd, &sync, true)
 	return cmd
 }
 
@@ -126,7 +123,7 @@ can skip them or emit a null-shaped record instead.`,
 
 func (c *cli) delCommand() *cobra.Command {
 	var failMissing bool
-	var sync syncOptions
+	var sync bool
 	cmd := &cobra.Command{
 		Use:   "del <collection> <key>",
 		Short: "Delete a key",
@@ -136,9 +133,6 @@ Missing keys are success by default so delete is idempotent in scripts. Add
 --fail-missing when absence should exit 2. Single-key deletes sync by default.`,
 		Args: collectionKeyArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateSync(sync); err != nil {
-				return err
-			}
 			s, err := c.openExisting()
 			if err != nil {
 				return err
@@ -153,16 +147,16 @@ Missing keys are success by default so delete is idempotent in scripts. Add
 					return notFoundf("not found")
 				}
 			}
-			return storageWrap(s.Delete(args[0], []byte(args[1]), store.WriteOptions{Sync: writeSync(sync, true)}))
+			return storageWrap(s.Delete(args[0], []byte(args[1]), c.dataWriteOptions(store.WriteOptions{Sync: sync})))
 		},
 	}
 	cmd.Flags().BoolVar(&failMissing, "fail-missing", false, "exit 2 if missing")
-	addSyncFlags(cmd, &sync)
+	addSyncFlag(cmd, &sync, true)
 	return cmd
 }
 
 func (c *cli) dropCommand() *cobra.Command {
-	var sync syncOptions
+	var sync bool
 	cmd := &cobra.Command{
 		Use:   "drop <collection>",
 		Short: "Delete a collection and all its records",
@@ -172,17 +166,14 @@ An absent collection is success. The database must exist. The operation syncs
 by default and writes no stdout. Disk space is reclaimed by Pebble compaction.`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateSync(sync); err != nil {
-				return err
-			}
 			s, err := c.openExisting()
 			if err != nil {
 				return err
 			}
 			defer c.closeStore(s)
-			return storageWrap(s.Drop(args[0], store.WriteOptions{Sync: writeSync(sync, true)}))
+			return storageWrap(s.Drop(args[0], c.dataWriteOptions(store.WriteOptions{Sync: sync})))
 		},
 	}
-	addSyncFlags(cmd, &sync)
+	addSyncFlag(cmd, &sync, true)
 	return cmd
 }

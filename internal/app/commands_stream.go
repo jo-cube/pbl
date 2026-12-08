@@ -68,7 +68,7 @@ func (c *cli) delManyCommand() *cobra.Command {
 	var inputFormat, batchBytesText, keySep string
 	var fields []string
 	var batchSize int
-	var sync syncOptions
+	var sync bool
 	cmd := &cobra.Command{
 		Use:   "del-many <collection>",
 		Short: "Read keys from stdin and delete them",
@@ -79,9 +79,6 @@ values from each object. Success writes no stdout.`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := validateFormat(cmd, "input-format", inputFormat, "line", "ndjson"); err != nil {
-				return err
-			}
-			if err := validateSync(sync); err != nil {
 				return err
 			}
 			if err := validateBatchSize(batchSize); err != nil {
@@ -109,7 +106,7 @@ values from each object. Success writes no stdout.`,
 				if b.Count() == 0 {
 					return nil
 				}
-				if err := b.Commit(store.WriteOptions{Sync: writeSync(sync, false)}); err != nil {
+				if err := b.Commit(c.dataWriteOptions(store.WriteOptions{Sync: sync})); err != nil {
 					return storageErr(err)
 				}
 				batches++
@@ -140,7 +137,7 @@ values from each object. Success writes no stdout.`,
 	cmd.Flags().StringVar(&keySep, "key-sep", ":", "one-byte compound key separator")
 	cmd.Flags().IntVar(&batchSize, "batch-size", 1000, "max records per batch")
 	cmd.Flags().StringVar(&batchBytesText, "batch-bytes", "4MB", "approx bytes per batch")
-	addSyncFlags(cmd, &sync)
+	addSyncFlag(cmd, &sync, false)
 	return cmd
 }
 

@@ -14,7 +14,7 @@ func (c *cli) importCommand() *cobra.Command {
 	var format, keyMode, key, keySep, batchBytesText string
 	var fields []string
 	var batchSize int
-	var sync syncOptions
+	var sync bool
 	var ignoreDup, failDup bool
 	cmd := &cobra.Command{
 		Use:   "import <collection> --input-format <format>",
@@ -52,9 +52,6 @@ is set.`,
 			if err := validateOneOf("key-mode", keyMode, "value", "line-number"); err != nil {
 				return err
 			}
-			if err := validateSync(sync); err != nil {
-				return err
-			}
 			if err := validateBatchSize(batchSize); err != nil {
 				return err
 			}
@@ -80,7 +77,7 @@ is set.`,
 			if err := s.EnsureCollection(collection); err != nil {
 				return storageErr(err)
 			}
-			writeOpts := store.WriteOptions{Sync: writeSync(sync, false)}
+			writeOpts := store.WriteOptions{Sync: sync}
 			duplicatePolicy := "replace"
 			if ignoreDup {
 				duplicatePolicy = "ignore"
@@ -108,7 +105,7 @@ is set.`,
 					}
 					return runtimeErr(err)
 				}
-				return storageWrap(s.Put(collection, []byte(key), rawValue, writeOpts))
+				return storageWrap(s.Put(collection, []byte(key), rawValue, c.dataWriteOptions(writeOpts)))
 			case "kv", "line", "ndjson":
 				return c.importRecords(s, collection, format, keyMode, fields, keySep, duplicatePolicy, batchSize, batchBytes, writeOpts)
 			default:
@@ -125,7 +122,7 @@ is set.`,
 	cmd.Flags().StringVar(&batchBytesText, "batch-bytes", "4MB", "approx bytes per batch")
 	cmd.Flags().BoolVar(&ignoreDup, "ignore-duplicates", false, "keep first value for duplicate keys")
 	cmd.Flags().BoolVar(&failDup, "fail-on-duplicate", false, "exit 4 on duplicate keys")
-	addSyncFlags(cmd, &sync)
+	addSyncFlag(cmd, &sync, false)
 	return cmd
 }
 
@@ -138,7 +135,7 @@ func (c *cli) importRecords(s *store.Store, collection, format, keyMode string, 
 		if b.Count() == 0 {
 			return nil
 		}
-		if err := b.Commit(writeOpts); err != nil {
+		if err := b.Commit(c.dataWriteOptions(writeOpts)); err != nil {
 			return storageErr(err)
 		}
 		batches++
@@ -200,7 +197,7 @@ func (c *cli) importRecords(s *store.Store, collection, format, keyMode string, 
 func (c *cli) applyCommand() *cobra.Command {
 	var format, batchBytesText, expectedKeyCountText string
 	var batchSize int
-	var sync syncOptions
+	var sync bool
 	var stats, bloomFilter bool
 	cmd := &cobra.Command{
 		Use:   "apply <collection> --input-format <format>",
@@ -218,9 +215,6 @@ definitely absent from the collection.`,
 				return usagef("apply: --input-format is required")
 			}
 			if err := validateFormat(cmd, "input-format", format, "kcat", "frame"); err != nil {
-				return err
-			}
-			if err := validateSync(sync); err != nil {
 				return err
 			}
 			if err := validateBatchSize(batchSize); err != nil {
@@ -265,7 +259,7 @@ definitely absent from the collection.`,
 					return storageErr(err)
 				}
 			}
-			result, err := c.applyRecords(s, collection, format, batchSize, batchBytes, store.WriteOptions{Sync: writeSync(sync, false)}, deleteFilter)
+			result, err := c.applyRecords(s, collection, format, batchSize, batchBytes, store.WriteOptions{Sync: sync}, deleteFilter)
 			if err != nil {
 				return err
 			}
@@ -287,7 +281,7 @@ definitely absent from the collection.`,
 	cmd.Flags().BoolVar(&stats, "stats", false, "write ingest stats to stderr")
 	cmd.Flags().BoolVar(&bloomFilter, "bloom-filter", false, "skip deletes for keys definitely absent from the collection")
 	cmd.Flags().StringVar(&expectedKeyCountText, "expected-key-count", "", "expected distinct stored or incoming put keys; supports decimal K, M, B; requires --bloom-filter")
-	addSyncFlags(cmd, &sync)
+	addSyncFlag(cmd, &sync, false)
 	return cmd
 }
 
@@ -310,7 +304,7 @@ func (c *cli) applyRecords(s *store.Store, collection, format string, batchSize,
 		if b.Count() == 0 {
 			return nil
 		}
-		if err := b.Commit(writeOpts); err != nil {
+		if err := b.Commit(c.dataWriteOptions(writeOpts)); err != nil {
 			return storageErr(err)
 		}
 		result.batches++
