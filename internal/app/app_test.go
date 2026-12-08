@@ -284,12 +284,12 @@ func TestCLIRootHelpAndVersion(t *testing.T) {
 func TestCLIImportDuplicatePoliciesSeeCurrentInput(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
 	dups := kv(row("a", "A"), row("a", "B"))
-	if out, err, code := run(t, db, dups, "import", "users", "--input-format", "kv", "--fail-on-duplicate"); out != "" || !strings.Contains(err, "duplicate key") || code != 4 {
+	if out, err, code := run(t, db, dups, "import", "users", "--input-format", "kv", "--duplicates", "error"); out != "" || !strings.Contains(err, "duplicate key") || code != 4 {
 		t.Fatalf("fail duplicate out=%q err=%q code=%d", out, err, code)
 	}
 
 	db = filepath.Join(t.TempDir(), "db")
-	if out, err, code := run(t, db, dups, "import", "users", "--input-format", "kv", "--ignore-duplicates"); out != "" || err != "" || code != 0 {
+	if out, err, code := run(t, db, dups, "import", "users", "--input-format", "kv", "--duplicates", "keep"); out != "" || err != "" || code != 0 {
 		t.Fatalf("ignore duplicate out=%q err=%q code=%d", out, err, code)
 	}
 	if out, err, code := run(t, db, "", "scan", "users"); out != kv(row("a", "A")) || err != "" || code != 0 {
@@ -300,7 +300,7 @@ func TestCLIImportDuplicatePoliciesSeeCurrentInput(t *testing.T) {
 func TestCLIImportDuplicatePoliciesAcrossBatches(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
 	dups := kv(row("a", "A"), row("a", "B"))
-	if out, err, code := run(t, db, dups, "import", "users", "--input-format", "kv", "--ignore-duplicates", "--batch-size", "1"); out != "" || err != "" || code != 0 {
+	if out, err, code := run(t, db, dups, "import", "users", "--input-format", "kv", "--duplicates", "keep", "--batch-size", "1"); out != "" || err != "" || code != 0 {
 		t.Fatalf("ignore duplicate out=%q err=%q code=%d", out, err, code)
 	}
 	if out, err, code := run(t, db, "", "scan", "users"); out != kv(row("a", "A")) || err != "" || code != 0 {
@@ -338,7 +338,7 @@ func TestCLIRejectsInvalidAndConflictingFlags(t *testing.T) {
 	}{
 		{"format", []string{"collections", "--output-format", "yaml"}},
 		{"sync", []string{"put", "users", "a", "A", "--sync=x"}},
-		{"duplicates", []string{"import", "users", "--input-format", "kv", "--fail-on-duplicate", "--ignore-duplicates"}},
+		{"duplicates", []string{"import", "users", "--input-format", "kv", "--duplicates", "x"}},
 		{"range", []string{"scan", "users", "--start", "z", "--end", "a"}},
 		{"frame shaping", []string{"scan", "users", "--output-format", "frame", "--keys-only"}},
 		{"ndjson shaping", []string{"scan", "users", "--output-format", "ndjson", "--values-only"}},

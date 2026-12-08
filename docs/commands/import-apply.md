@@ -13,7 +13,7 @@ pbl import <collection> --input-format kv|line|ndjson|raw
   [--key-sep <sep>]
   [--batch-size <n>]
   [--batch-bytes <size>]
-  [--ignore-duplicates|--fail-on-duplicate]
+  [--duplicates replace|keep|error]
   [--sync[=true|false]]
 ```
 
@@ -34,8 +34,10 @@ Flags:
 - `--batch-size`: maximum records per write batch.
 - `--batch-bytes`: approximate bytes per write batch, accepting plain numbers,
   `K`, `KB`, `M`, or `MB`.
-- `--ignore-duplicates`: keep the first existing or input value for each key.
-- `--fail-on-duplicate`: exit 4 on existing or repeated input keys.
+- `--duplicates`: `replace` (default) keeps the last input value; `keep` preserves
+  an existing stored value, otherwise the first input value; `error` exits 4 on
+  an existing or repeated input key. These policies apply across batches and
+  to raw input. Raw `keep` can return without reading stdin if the key exists.
 - `--sync`: sync each data commit (default `false`). Use `--sync=true` or
   `--sync` to enable it, and `--sync=false` to disable it; values require `=`.
 

@@ -51,6 +51,12 @@ Import tab-separated rows:
 printf 'u2\tGrace\nu1\tAda\n' | pbl import names --input-format kv
 ```
 
+Import defaults to `--duplicates replace`: the last value for each key wins.
+Use `--duplicates keep` to preserve a stored value or the first input occurrence,
+or `--duplicates error` to exit 4 on an existing or repeated key. Policies apply
+across batches and to raw import; raw keep can return without reading stdin
+when the key already exists.
+
 Scan returns records ordered by key:
 
 ```sh

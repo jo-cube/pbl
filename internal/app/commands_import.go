@@ -11,11 +11,10 @@ import (
 )
 
 func (c *cli) importCommand() *cobra.Command {
-	var format, keyMode, key, keySep, batchBytesText string
+	var format, keyMode, key, keySep, batchBytesText, duplicatePolicy string
 	var fields []string
 	var batchSize int
 	var sync bool
-	var ignoreDup, failDup bool
 	cmd := &cobra.Command{
 		Use:   "import <collection> --input-format <format>",
 		Short: "Import records from stdin",
@@ -24,7 +23,11 @@ func (c *cli) importCommand() *cobra.Command {
 Formats decide how input becomes keys and values: kv splits on the first tab,
 line stores each line, ndjson reads fields from JSON objects, and raw stores all
 stdin bytes under --key. Import writes are batched and not synced unless --sync
-is set.`,
+is set.
+
+--duplicates chooses replace (default), keep (stored or first input value wins),
+or error (exit 4 on an existing or repeated key). Raw keep can return without
+reading stdin when the key already exists.`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if format == "" {
@@ -61,8 +64,8 @@ is set.`,
 			if format == "raw" && key == "" {
 				return usagef("raw import requires --key")
 			}
-			if ignoreDup && failDup {
-				return usagef("--ignore-duplicates and --fail-on-duplicate cannot both be set")
+			if err := validateFormat(cmd, "duplicates", duplicatePolicy, "replace", "keep", "error"); err != nil {
+				return err
 			}
 			batchBytes, err := parseSize(batchBytesText)
 			if err != nil {
@@ -78,23 +81,17 @@ is set.`,
 				return storageErr(err)
 			}
 			writeOpts := store.WriteOptions{Sync: sync}
-			duplicatePolicy := "replace"
-			if ignoreDup {
-				duplicatePolicy = "ignore"
-			} else if failDup {
-				duplicatePolicy = "fail"
-			}
 			switch format {
 			case "raw":
-				if ignoreDup || failDup {
+				if duplicatePolicy != "replace" {
 					found, err := s.Has(collection, []byte(key))
 					if err != nil {
 						return storageErr(err)
 					}
-					if found && ignoreDup {
+					if found && duplicatePolicy == "keep" {
 						return nil
 					}
-					if found && failDup {
+					if found {
 						return badInputf("duplicate key")
 					}
 				}
@@ -120,8 +117,7 @@ is set.`,
 	cmd.Flags().StringArrayVar(&fields, "key-field", nil, "ndjson string key field; repeat for compound keys")
 	cmd.Flags().IntVar(&batchSize, "batch-size", 1000, "max records per batch")
 	cmd.Flags().StringVar(&batchBytesText, "batch-bytes", "4MB", "approx bytes per batch")
-	cmd.Flags().BoolVar(&ignoreDup, "ignore-duplicates", false, "keep first value for duplicate keys")
-	cmd.Flags().BoolVar(&failDup, "fail-on-duplicate", false, "exit 4 on duplicate keys")
+	cmd.Flags().StringVar(&duplicatePolicy, "duplicates", "replace", "replace|keep|error for existing or repeated keys")
 	addSyncFlag(cmd, &sync, false)
 	return cmd
 }
@@ -151,7 +147,7 @@ func (c *cli) importRecords(s *store.Store, collection, format, keyMode string, 
 		if duplicatePolicy != "replace" {
 			k := string(rec.Key)
 			if _, ok := seen[k]; ok {
-				if duplicatePolicy == "ignore" {
+				if duplicatePolicy == "keep" {
 					return nil
 				}
 				return badInputf("line %d: duplicate key", rec.Line)
@@ -161,7 +157,7 @@ func (c *cli) importRecords(s *store.Store, collection, format, keyMode string, 
 				return storageErr(err)
 			}
 			if found {
-				if duplicatePolicy == "ignore" {
+				if duplicatePolicy == "keep" {
 					return nil
 				}
 				return badInputf("line %d: duplicate key", rec.Line)

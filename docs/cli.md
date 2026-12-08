@@ -116,6 +116,11 @@ object member order is not a contract.
 `frame` output is a binary-safe sequence accepted by `apply --input-format frame`.
 Use it when an export must preserve arbitrary key and value bytes.
 
+Import uses `--duplicates replace|keep|error`, default `replace`. `keep` preserves
+the stored value or first input occurrence; `error` exits 4 on an existing or
+repeated key. Policies apply across batches and to raw input. Raw keep can return
+without reading stdin for an existing key.
+
 Bulk commands commit incrementally. An input error can leave earlier batches
 committed.
 

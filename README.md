@@ -97,6 +97,10 @@ Use `--input-format` (`-i`) for input and `--output-format` (`-o`) for output.
 Raw output adds no bytes, so several values concatenate. `keys` emits scan keys
 plus LF; `keyed-ndjson` wraps each JSON value with `_key` and `_value`.
 
+Import replaces duplicate keys by default. Use `--duplicates keep` to preserve
+a stored value or first input occurrence, or `--duplicates error` to reject
+existing or repeated keys with exit 4.
+
 The CLI formats are edge formats:
 
 - `kv`: one `key<TAB>value` record per line.
