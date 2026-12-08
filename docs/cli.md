@@ -51,6 +51,9 @@ for staging steps through a file and detecting pipeline failures.
 ```
 
 Exit-6 diagnostics end with `; stdout is incomplete`.
+If a command fails and flushing stdout also fails, the command's error is kept
+and `; writing stdout: <error>` is appended. A flush failure alone exits 1;
+either case exits 6 if bytes were already written to stdout.
 
 ## Durability
 

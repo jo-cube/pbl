@@ -229,7 +229,7 @@ func TestCLIWriteErrorIsRuntimeError(t *testing.T) {
 	}
 	stderr.Reset()
 	code = Main([]string{"--db", db, "get-many", "users", "--missing", "error"}, strings.NewReader("a\nmissing\n"), errWriter{}, &stderr)
-	if code != 1 || !strings.Contains(stderr.String(), "boom") {
+	if code != 2 || !strings.Contains(stderr.String(), "boom") {
 		t.Fatalf("write failure with command error stderr=%q code=%d", stderr.String(), code)
 	}
 	var stdout bytes.Buffer

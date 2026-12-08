@@ -31,7 +31,11 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		err = storageErr(errors.Join(err, c.closeErr))
 	}
 	if flushErr := bufferedOut.Flush(); flushErr != nil {
-		err = runtimeErr(flushErr)
+		if err == nil {
+			err = runtimeErr(flushErr)
+		} else {
+			err = fmt.Errorf("%w; writing stdout: %v", err, flushErr)
+		}
 	}
 	if err != nil {
 		if !isAppError(err) {
