@@ -47,5 +47,6 @@ which defaults to `:`; key parts may not contain the separator. Output occupies
 one JSON value per line. `keyed-ndjson` output wraps each value as
 `{"_key":...,"_value":...}` followed by LF.
 
-`frame` is the binary-safe put/delete format accepted by `apply`. Frame export
-emits puts and can be piped back into `apply` without losing key or value bytes.
+`frame` is a binary-safe format. Frame export emits puts; restore them with
+`import -i frame` without losing key or value bytes. Use `apply -i frame` for
+put/delete streams.

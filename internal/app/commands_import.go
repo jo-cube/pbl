@@ -22,8 +22,8 @@ func (c *cli) importCommand() *cobra.Command {
 
 Formats decide how input becomes keys and values: kv splits on the first tab,
 line stores each line, ndjson reads fields from JSON objects, and raw stores all
-stdin bytes under --key. Import writes are batched and not synced unless --sync
-is set.
+stdin bytes under --key. Frame restores binary-safe put records; use apply for
+put/delete streams. Import writes are batched and not synced unless --sync is set.
 
 --duplicates chooses replace (default), keep (stored or first input value wins),
 or error (exit 4 on an existing or repeated key). Raw keep can return without
@@ -33,7 +33,7 @@ reading stdin when the key already exists.`,
 			if format == "" {
 				return usagef("import: --input-format is required")
 			}
-			if err := validateFormat(cmd, "input-format", format, "kv", "line", "ndjson", "raw"); err != nil {
+			if err := validateFormat(cmd, "input-format", format, "kv", "line", "ndjson", "raw", "frame"); err != nil {
 				return err
 			}
 			if err := requireInputFormat(cmd, format, "ndjson", "key-field", "key-sep"); err != nil {
@@ -48,7 +48,7 @@ reading stdin when the key already exists.`,
 			if format == "raw" {
 				for _, flag := range []string{"batch-size", "batch-bytes"} {
 					if cmd.Flags().Changed(flag) {
-						return usagef("import: --%s requires --input-format kv, line or ndjson", flag)
+						return usagef("import: --%s requires --input-format kv, line, ndjson or frame", flag)
 					}
 				}
 			}
@@ -103,14 +103,14 @@ reading stdin when the key already exists.`,
 					return runtimeErr(err)
 				}
 				return storageWrap(s.Put(collection, []byte(key), rawValue, c.dataWriteOptions(writeOpts)))
-			case "kv", "line", "ndjson":
+			case "kv", "line", "ndjson", "frame":
 				return c.importRecords(s, collection, format, keyMode, fields, keySep, duplicatePolicy, batchSize, batchBytes, writeOpts)
 			default:
 				return usagef("unknown format %q", format)
 			}
 		},
 	}
-	cmd.Flags().StringVarP(&format, "input-format", "i", "", "kv|line|ndjson|raw input")
+	cmd.Flags().StringVarP(&format, "input-format", "i", "", "kv|line|ndjson|raw|frame input")
 	cmd.Flags().StringVar(&keyMode, "key-mode", "value", "value|line-number key mode for line input")
 	cmd.Flags().StringVar(&key, "key", "", "key for raw input")
 	cmd.Flags().StringVar(&keySep, "key-sep", ":", "one-byte compound key separator")
@@ -180,6 +180,13 @@ func (c *cli) importRecords(s *store.Store, collection, format, keyMode string, 
 		err = codec.ReadLineRecords(c.stdin, keyMode, add)
 	case "ndjson":
 		err = codec.ReadNDJSONRecords(c.stdin, fields, keySep, add)
+	case "frame":
+		err = codec.ReadFrameApplyRecords(c.stdin, func(rec codec.ApplyRecord) error {
+			if rec.Delete {
+				return badInputf("record %d: delete record; use apply for put/delete streams", rec.Line)
+			}
+			return add(codec.Record{Key: rec.Key, Value: rec.Value, Line: rec.Line})
+		})
 	}
 	if err != nil {
 		return committedInputErr(err, batches)

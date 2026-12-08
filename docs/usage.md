@@ -207,9 +207,13 @@ and values each have an independent 64 MiB limit.
 Use frame format to preserve arbitrary key and value bytes:
 
 ```sh
-pbl scan artifacts --output-format frame > artifacts.frame
-pbl apply artifacts-restored --input-format frame < artifacts.frame
+pbl scan src -o frame > src.frame
+pbl import dst -i frame < src.frame
 ```
+
+Frame import merges put records into the destination using `--duplicates`,
+`--batch-size`, `--batch-bytes` and `--sync` like KV import. Delete records are
+bad input (exit 4); use `apply -i frame` for put/delete streams.
 
 ## Compacted Streams
 

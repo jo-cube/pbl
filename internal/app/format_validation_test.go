@@ -38,7 +38,7 @@ func TestInvalidFormatChoices(t *testing.T) {
 		args          []string
 		flag, choices string
 	}{
-		{[]string{"import", "users"}, "input-format", "kv, line, ndjson or raw"},
+		{[]string{"import", "users"}, "input-format", "kv, line, ndjson, raw or frame"},
 		{[]string{"apply", "users"}, "input-format", "kcat or frame"},
 		{[]string{"get", "users", "a"}, "output-format", "line, raw, kv, ndjson or keyed-ndjson"},
 		{[]string{"get-many", "users"}, "output-format", "line, raw, kv, ndjson or keyed-ndjson"},
@@ -78,8 +78,8 @@ func TestInputFormatFlagRequirements(t *testing.T) {
 	for _, tc := range []struct{ format, flag, value, needs string }{
 		{"kv", "key-mode", "value", "line"},
 		{"kv", "key", "", "raw"},
-		{"raw", "batch-size", "1000", "kv, line or ndjson"},
-		{"raw", "batch-bytes", "4MB", "kv, line or ndjson"},
+		{"raw", "batch-size", "1000", "kv, line, ndjson or frame"},
+		{"raw", "batch-bytes", "4MB", "kv, line, ndjson or frame"},
 	} {
 		args := []string{"import", "users", "-i", tc.format, "--" + tc.flag, tc.value}
 		if tc.format == "raw" {

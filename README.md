@@ -155,7 +155,7 @@ pbl count <collection> [--prefix <prefix>] [--start <start>] [--end <end>]
 Streaming workflows:
 
 ```text
-pbl import <collection> --input-format kv|line|ndjson|raw
+pbl import <collection> --input-format kv|line|ndjson|raw|frame
 pbl get-many <collection>
 pbl del-many <collection>
 pbl exists <collection>

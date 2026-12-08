@@ -70,5 +70,5 @@ pbl count events --prefix 'u123:' --end 'u123:2026-02-01'
 
 # Lossless export and restore, including binary keys and values.
 pbl scan artifacts --output-format frame > artifacts.frame
-pbl apply restored --input-format frame < artifacts.frame
+pbl import restored --input-format frame < artifacts.frame
 ```

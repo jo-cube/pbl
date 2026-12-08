@@ -124,13 +124,15 @@ to 64 MiB. When JSON is wrapped with a key or attached by join, numeric literals
 retain their precision. Output may compact whitespace and escape characters;
 object member order is not a contract.
 
-`frame` output is a binary-safe sequence accepted by `apply --input-format frame`.
-Use it when an export must preserve arbitrary key and value bytes.
+`frame` output is a binary-safe sequence of put records restored with
+`import --input-format frame`. Use it when an export must preserve arbitrary
+key and value bytes. Frame import merges into the collection and rejects delete
+records with exit 4; use `apply --input-format frame` for put/delete streams.
 
 Import uses `--duplicates replace|keep|error`, default `replace`. `keep` preserves
 the stored value or first input occurrence; `error` exits 4 on an existing or
-repeated key. Policies apply across batches and to raw input. Raw keep can return
-without reading stdin for an existing key.
+repeated key. Policies apply across batches, including frame input, and to raw
+input. Raw keep can return without reading stdin for an existing key.
 
 Bulk commands commit incrementally. An input error can leave earlier batches
 committed.
@@ -162,7 +164,7 @@ See [commands/ordered-reads.md](commands/ordered-reads.md).
 Import and apply:
 
 ```text
-pbl import <collection> --input-format kv|line|ndjson|raw
+pbl import <collection> --input-format kv|line|ndjson|raw|frame
 pbl apply <collection> --input-format kcat|frame \
   [--bloom-filter --expected-key-count <count>]
 ```

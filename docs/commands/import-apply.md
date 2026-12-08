@@ -6,7 +6,7 @@ independently of `--sync`.
 ## import
 
 ```text
-pbl import <collection> --input-format kv|line|ndjson|raw
+pbl import <collection> --input-format kv|line|ndjson|raw|frame
   [--key-mode value|line-number]
   [--key <key>]
   [--key-field <field>]
@@ -18,6 +18,11 @@ pbl import <collection> --input-format kv|line|ndjson|raw
 ```
 
 Imports records from stdin. Existing values are replaced by default.
+Frame input restores the binary-safe put records emitted by `scan -o frame`,
+merging them into the collection. Delete records are bad input (exit 4): use
+`apply -i frame` for put/delete streams. Frame keys and values each have an
+independent 64 MiB limit; empty values are accepted.
+
 Explicit `--key-mode` requires line input; `--key` requires raw input; `--key-field`
 and `--key-sep` require NDJSON input. Raw import rejects explicit `--batch-size`
 and `--batch-bytes`. Default flag values do not trigger these usage errors.
@@ -37,7 +42,8 @@ Flags:
 - `--duplicates`: `replace` (default) keeps the last input value; `keep` preserves
   an existing stored value, otherwise the first input value; `error` exits 4 on
   an existing or repeated input key. These policies apply across batches and
-  to raw input. Raw `keep` can return without reading stdin if the key exists.
+  to frame and raw input. Raw `keep` can return without reading stdin if the key
+  exists.
 - `--sync`: sync each data commit (default `false`). Use `--sync=true` or
   `--sync` to enable it, and `--sync=false` to disable it; values require `=`.
 
@@ -58,8 +64,7 @@ pbl apply <collection> --input-format kcat|frame
 ```
 
 Applies an ordered stream of puts and deletes. Success writes no stdout.
-Keys and values are each limited to 64 MiB, independently, so a maximum-sized
-raw value can be exported and restored with its key.
+Keys and values are each limited to 64 MiB, independently.
 
 Flags:
 
