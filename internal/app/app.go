@@ -129,7 +129,7 @@ delete, metadata, and stream read commands require the database directory to exi
 func (c *cli) open() (*store.Store, error) {
 	s, err := store.Open(c.dbPath)
 	if err != nil {
-		return nil, storageErr(err)
+		return nil, c.openError(err)
 	}
 	return s, nil
 }
@@ -143,9 +143,20 @@ func (c *cli) openExisting() (*store.Store, error) {
 	}
 	s, err := store.OpenExisting(c.dbPath)
 	if err != nil {
-		return nil, storageErr(err)
+		return nil, c.openError(err)
 	}
 	return s, nil
+}
+
+func (c *cli) openError(err error) error {
+	if errors.Is(err, store.ErrBusy) {
+		return &appError{
+			kind: kindStorage,
+			msg:  fmt.Sprintf("database %s is busy: another pbl process has it open; stage same-database pipeline steps through a file", quoteText(c.dbPath)),
+			err:  err,
+		}
+	}
+	return storageErr(err)
 }
 
 func (c *cli) closeStore(s *store.Store) {

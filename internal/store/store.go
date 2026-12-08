@@ -14,6 +14,7 @@ import (
 
 	"github.com/cockroachdb/pebble/v2"
 	"github.com/cockroachdb/pebble/v2/bloom"
+	"github.com/cockroachdb/pebble/v2/vfs"
 	"github.com/jo-cube/pbl/internal/keyenc"
 )
 
@@ -21,6 +22,7 @@ const FormatVersion = 1
 
 var (
 	ErrNotFound           = errors.New("not found")
+	ErrBusy               = errors.New("database is busy")
 	ErrAlreadyInitialized = errors.New("database is already initialized")
 	ErrUninitialized      = errors.New("database is not initialized")
 	ErrUnmarkedDatabase   = errors.New("non-empty Pebble database is not a pbl database")
@@ -89,6 +91,7 @@ func OpenExisting(path string) (*Store, error) {
 
 func open(path string, mustExist bool) (_ *Store, err error) {
 	opts := &pebble.Options{
+		FS:               lockFS{vfs.Default},
 		Logger:           discardLogger{},
 		ErrorIfNotExists: mustExist,
 		// Reduce flush frequency while keeping Pebble's small initial allocation.
