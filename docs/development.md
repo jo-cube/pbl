@@ -46,6 +46,20 @@ go vet ./...
 go mod tidy -diff
 ```
 
+### Checks On A RAM Disk
+
+Run a command with its temporary files and Go build directory in RAM:
+
+```sh
+scripts/ramdisk.sh -- go test -p 2 ./...
+```
+
+On macOS this creates and removes a private APFS RAM disk (1024 MiB by default;
+use `-s <MiB>` before `--` for 1–1024 MiB). On Linux it uses a fresh directory
+under `/dev/shm`, sharing its capacity. The command's exit status is preserved.
+The script reports device bytes written and space still used to stderr; cumulative
+writes are unavailable on Linux. The Go build cache stays in its usual location.
+
 ## Optional Code Navigation
 
 When a local `.codegraph/` index is present, `codegraph explore` can navigate
