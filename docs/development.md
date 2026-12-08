@@ -55,7 +55,7 @@ scripts/ramdisk.sh -- go test -p 2 ./...
 ```
 
 On macOS this creates and removes a private APFS RAM disk (1024 MiB by default;
-use `-s <MiB>` before `--` for 1–1024 MiB). On Linux it uses a fresh directory
+use `-s <MiB>` before `--` for 1–4096 MiB). On Linux it uses a fresh directory
 under `/dev/shm`, sharing its capacity. The command's exit status is preserved.
 The script reports device bytes written and space still used to stderr; cumulative
 writes are unavailable on Linux. The Go build cache stays in its usual location.

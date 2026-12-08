@@ -2,7 +2,7 @@
 set -eu
 
 usage() {
-    echo "usage: $0 [-s <MiB: 1-1024>] -- <command> [args...]" >&2
+    echo "usage: $0 [-s <MiB: 1-4096>] -- <command> [args...]" >&2
     exit 2
 }
 size=1024
@@ -12,7 +12,7 @@ if [ "${1-}" = -s ]; then
     shift 2
 fi
 case "$size" in ''|*[!0-9]*) usage ;; esac
-[ "$size" -gt 0 ] && [ "$size" -le 1024 ] || usage
+[ "$size" -gt 0 ] && [ "$size" -le 4096 ] || usage
 size=$(printf '%s\n' "$size" | sed 's/^0*//')
 [ "${1-}" = -- ] || usage
 shift
