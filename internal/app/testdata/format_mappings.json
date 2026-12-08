@@ -6,11 +6,6 @@
       "users",
       "a"
     ],
-    "directional": [
-      "get",
-      "users",
-      "a"
-    ],
     "args": [
       "get",
       "users",
@@ -28,13 +23,6 @@
       "users",
       "a",
       "--format",
-      "raw"
-    ],
-    "directional": [
-      "get",
-      "users",
-      "a",
-      "--output-format",
       "raw"
     ],
     "args": [
@@ -58,13 +46,6 @@
       "--format",
       "kv"
     ],
-    "directional": [
-      "get",
-      "users",
-      "a",
-      "--output-format",
-      "kv"
-    ],
     "args": [
       "get",
       "users",
@@ -84,13 +65,6 @@
       "users",
       "a",
       "--format",
-      "ndjson"
-    ],
-    "directional": [
-      "get",
-      "users",
-      "a",
-      "--output-format",
       "ndjson"
     ],
     "args": [
@@ -115,14 +89,6 @@
       "ndjson",
       "--with-key"
     ],
-    "directional": [
-      "get",
-      "users",
-      "a",
-      "--output-format",
-      "ndjson",
-      "--with-key"
-    ],
     "args": [
       "get",
       "users",
@@ -138,12 +104,6 @@
   {
     "name": "get raw",
     "old": [
-      "get",
-      "users",
-      "a",
-      "--no-newline"
-    ],
-    "directional": [
       "get",
       "users",
       "a",
@@ -167,10 +127,6 @@
       "get-many",
       "users"
     ],
-    "directional": [
-      "get-many",
-      "users"
-    ],
     "args": [
       "get-many",
       "users"
@@ -186,12 +142,6 @@
       "get-many",
       "users",
       "--format",
-      "raw"
-    ],
-    "directional": [
-      "get-many",
-      "users",
-      "--output-format",
       "raw"
     ],
     "args": [
@@ -213,12 +163,6 @@
       "--format",
       "kv"
     ],
-    "directional": [
-      "get-many",
-      "users",
-      "--output-format",
-      "kv"
-    ],
     "args": [
       "get-many",
       "users",
@@ -236,12 +180,6 @@
       "get-many",
       "users",
       "--format",
-      "ndjson"
-    ],
-    "directional": [
-      "get-many",
-      "users",
-      "--output-format",
       "ndjson"
     ],
     "args": [
@@ -264,13 +202,6 @@
       "ndjson",
       "--with-key"
     ],
-    "directional": [
-      "get-many",
-      "users",
-      "--output-format",
-      "ndjson",
-      "--with-key"
-    ],
     "args": [
       "get-many",
       "users",
@@ -285,10 +216,6 @@
   {
     "name": "scan default",
     "old": [
-      "scan",
-      "users"
-    ],
-    "directional": [
       "scan",
       "users"
     ],
@@ -307,12 +234,6 @@
       "scan",
       "users",
       "--format",
-      "kv"
-    ],
-    "directional": [
-      "scan",
-      "users",
-      "--output-format",
       "kv"
     ],
     "args": [
@@ -334,12 +255,6 @@
       "--format",
       "raw"
     ],
-    "directional": [
-      "scan",
-      "users",
-      "--output-format",
-      "raw"
-    ],
     "args": [
       "scan",
       "users",
@@ -359,12 +274,6 @@
       "--format",
       "ndjson"
     ],
-    "directional": [
-      "scan",
-      "users",
-      "--output-format",
-      "ndjson"
-    ],
     "args": [
       "scan",
       "users",
@@ -382,12 +291,6 @@
       "scan",
       "users",
       "--format",
-      "frame"
-    ],
-    "directional": [
-      "scan",
-      "users",
-      "--output-format",
       "frame"
     ],
     "args": [
@@ -410,13 +313,6 @@
       "ndjson",
       "--with-key"
     ],
-    "directional": [
-      "scan",
-      "users",
-      "--output-format",
-      "ndjson",
-      "--with-key"
-    ],
     "args": [
       "scan",
       "users",
@@ -431,11 +327,6 @@
   {
     "name": "scan keys",
     "old": [
-      "scan",
-      "users",
-      "--keys-only"
-    ],
-    "directional": [
       "scan",
       "users",
       "--keys-only"
@@ -458,11 +349,6 @@
       "users",
       "--values-only"
     ],
-    "directional": [
-      "scan",
-      "users",
-      "--values-only"
-    ],
     "args": [
       "scan",
       "users",
@@ -481,15 +367,6 @@
       "users",
       "missing",
       "--format",
-      "raw",
-      "--missing",
-      "null"
-    ],
-    "directional": [
-      "get",
-      "users",
-      "missing",
-      "--output-format",
       "raw",
       "--missing",
       "null"
@@ -519,15 +396,6 @@
       "--missing",
       "null"
     ],
-    "directional": [
-      "get",
-      "users",
-      "missing",
-      "--output-format",
-      "kv",
-      "--missing",
-      "null"
-    ],
     "args": [
       "get",
       "users",
@@ -549,15 +417,6 @@
       "users",
       "missing",
       "--format",
-      "ndjson",
-      "--missing",
-      "null"
-    ],
-    "directional": [
-      "get",
-      "users",
-      "missing",
-      "--output-format",
       "ndjson",
       "--missing",
       "null"
@@ -588,16 +447,6 @@
       "--missing",
       "null"
     ],
-    "directional": [
-      "get",
-      "users",
-      "missing",
-      "--output-format",
-      "ndjson",
-      "--with-key",
-      "--missing",
-      "null"
-    ],
     "args": [
       "get",
       "users",
@@ -618,14 +467,6 @@
       "get-many",
       "users",
       "--format",
-      "raw",
-      "--missing",
-      "null"
-    ],
-    "directional": [
-      "get-many",
-      "users",
-      "--output-format",
       "raw",
       "--missing",
       "null"
@@ -653,14 +494,6 @@
       "--missing",
       "null"
     ],
-    "directional": [
-      "get-many",
-      "users",
-      "--output-format",
-      "kv",
-      "--missing",
-      "null"
-    ],
     "args": [
       "get-many",
       "users",
@@ -680,14 +513,6 @@
       "get-many",
       "users",
       "--format",
-      "ndjson",
-      "--missing",
-      "null"
-    ],
-    "directional": [
-      "get-many",
-      "users",
-      "--output-format",
       "ndjson",
       "--missing",
       "null"
@@ -716,15 +541,6 @@
       "--missing",
       "null"
     ],
-    "directional": [
-      "get-many",
-      "users",
-      "--output-format",
-      "ndjson",
-      "--with-key",
-      "--missing",
-      "null"
-    ],
     "args": [
       "get-many",
       "users",
@@ -745,11 +561,6 @@
       "--format",
       "line"
     ],
-    "directional": [
-      "collections",
-      "--output-format",
-      "line"
-    ],
     "args": [
       "collections",
       "-o",
@@ -765,11 +576,6 @@
     "old": [
       "collections",
       "--format",
-      "ndjson"
-    ],
-    "directional": [
-      "collections",
-      "--output-format",
       "ndjson"
     ],
     "args": [
@@ -788,12 +594,6 @@
       "import",
       "target",
       "--format",
-      "kv"
-    ],
-    "directional": [
-      "import",
-      "target",
-      "--input-format",
       "kv"
     ],
     "args": [
@@ -818,12 +618,6 @@
       "--format",
       "line"
     ],
-    "directional": [
-      "import",
-      "target",
-      "--input-format",
-      "line"
-    ],
     "args": [
       "import",
       "target",
@@ -844,14 +638,6 @@
       "import",
       "target",
       "--format",
-      "line",
-      "--key-mode",
-      "line-number"
-    ],
-    "directional": [
-      "import",
-      "target",
-      "--input-format",
       "line",
       "--key-mode",
       "line-number"
@@ -882,14 +668,6 @@
       "--key-field",
       "id"
     ],
-    "directional": [
-      "import",
-      "target",
-      "--input-format",
-      "ndjson",
-      "--key-field",
-      "id"
-    ],
     "args": [
       "import",
       "target",
@@ -912,14 +690,6 @@
       "import",
       "target",
       "--format",
-      "raw",
-      "--key",
-      "x"
-    ],
-    "directional": [
-      "import",
-      "target",
-      "--input-format",
       "raw",
       "--key",
       "x"
@@ -948,12 +718,6 @@
       "--format",
       "kcat"
     ],
-    "directional": [
-      "apply",
-      "target",
-      "--input-format",
-      "kcat"
-    ],
     "args": [
       "apply",
       "target",
@@ -974,12 +738,6 @@
       "apply",
       "target",
       "--format",
-      "frame"
-    ],
-    "directional": [
-      "apply",
-      "target",
-      "--input-format",
       "frame"
     ],
     "args": [
@@ -1004,12 +762,6 @@
       "--input-format",
       "line"
     ],
-    "directional": [
-      "get-many",
-      "users",
-      "--input-format",
-      "line"
-    ],
     "args": [
       "get-many",
       "users",
@@ -1024,14 +776,6 @@
   {
     "name": "get-many input ndjson",
     "old": [
-      "get-many",
-      "users",
-      "--input-format",
-      "ndjson",
-      "--key-field",
-      "id"
-    ],
-    "directional": [
       "get-many",
       "users",
       "--input-format",
@@ -1060,12 +804,6 @@
       "--input-format",
       "line"
     ],
-    "directional": [
-      "del-many",
-      "users",
-      "--input-format",
-      "line"
-    ],
     "args": [
       "del-many",
       "users",
@@ -1083,14 +821,6 @@
   {
     "name": "del-many input ndjson",
     "old": [
-      "del-many",
-      "users",
-      "--input-format",
-      "ndjson",
-      "--key-field",
-      "id"
-    ],
-    "directional": [
       "del-many",
       "users",
       "--input-format",
@@ -1122,12 +852,6 @@
       "--input-format",
       "line"
     ],
-    "directional": [
-      "exists",
-      "users",
-      "--input-format",
-      "line"
-    ],
     "args": [
       "exists",
       "users",
@@ -1142,14 +866,6 @@
   {
     "name": "exists input ndjson",
     "old": [
-      "exists",
-      "users",
-      "--input-format",
-      "ndjson",
-      "--key-field",
-      "id"
-    ],
-    "directional": [
       "exists",
       "users",
       "--input-format",

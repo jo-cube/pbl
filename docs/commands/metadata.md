@@ -6,7 +6,8 @@
 pbl collections [--output-format line|ndjson]
 ```
 
-Lists collection names.
+Lists collection names. `--output-format` (`-o`) defaults to `line`: each name
+plus LF. `ndjson` emits `{"name":...}` plus LF.
 
 Behind the scenes: collection listing comes from metadata, not by scanning data
 keys.
@@ -16,6 +17,8 @@ keys.
 ```text
 pbl info [--output-format text|ndjson]
 ```
+
+`--output-format` (`-o`) defaults to `text`; `ndjson` emits one JSON object plus LF.
 
 Shows pbl database metadata: path, storage format version, collection count, and
 creation time when present.
@@ -30,6 +33,8 @@ Behind the scenes: this reads pbl metadata records from the Pebble directory.
 ```text
 pbl stats [--output-format text|ndjson] [--raw]
 ```
+
+`--output-format` (`-o`) defaults to `text`; `ndjson` emits one JSON object plus LF.
 
 Shows storage metrics. NDJSON uses `path` and `disk_used`. `--raw` appends
 Pebble's raw metric dump to text output or includes it as the NDJSON `raw` field.

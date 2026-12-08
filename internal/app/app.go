@@ -78,12 +78,9 @@ type selectionOptions struct {
 }
 
 type scanOptions struct {
-	format     string
-	limit      int64
-	reverse    bool
-	keysOnly   bool
-	valuesOnly bool
-	withKey    bool
+	format  string
+	limit   int64
+	reverse bool
 }
 
 func (c *cli) command() *cobra.Command {

@@ -7,15 +7,18 @@ pbl get-many <collection>
   [--input-format line|ndjson]
   [--key-field <field>]
   [--key-sep <sep>]
-  [--output-format raw|kv|ndjson]
-  [--with-key]
+  [--output-format line|raw|kv|ndjson|keyed-ndjson]
   [--missing skip|null|error]
 ```
 
 Reads lookup keys from stdin and emits matching values in the same order. Missing
 keys are skipped by default. With `--missing null`, missing keys emit a null
-record; a present empty value in raw output emits an empty line. `--with-key`
-requires NDJSON output.
+record; a present empty value in default `line` output emits an empty line.
+`--input-format` (`-i`) defaults to `line`. `--output-format` (`-o`) defaults to
+`line`: value bytes plus LF. `raw` concatenates values without separators; `kv`
+emits `key<TAB>value` plus LF. `ndjson` emits JSON values plus LF, and
+`keyed-ndjson` emits `{"_key":...,"_value":...}` plus LF. `--missing null` with
+raw output is a usage error checked before opening the database.
 
 NDJSON key fields must be strings. `get-many` joins repeated key fields with
 the one-byte `--key-sep`, which defaults to `:`; compound key parts may not
@@ -63,6 +66,10 @@ Flags:
 
 Behind the scenes: `exists` is a membership test against the selected collection;
 it does not copy stored values into application memory.
+
+`--input-format` (`-i`) defaults to `line` for `del-many` and `exists` as well.
+Explicit `--key-field` and `--key-sep` require `--input-format ndjson` on these
+stream commands.
 
 ## join
 

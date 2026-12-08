@@ -35,12 +35,9 @@ func (o selectionOptions) scanOptions(cmd *cobra.Command) (store.ScanOptions, er
 }
 
 func addScanFlags(cmd *cobra.Command, opts *scanOptions) {
-	cmd.Flags().StringVarP(&opts.format, "output-format", "o", "kv", "kv|ndjson|raw|frame output")
+	cmd.Flags().StringVarP(&opts.format, "output-format", "o", "kv", "kv|line|keys|raw|ndjson|keyed-ndjson|frame output")
 	cmd.Flags().Int64Var(&opts.limit, "limit", 0, "max records; 0 means all")
 	cmd.Flags().BoolVar(&opts.reverse, "reverse", false, "scan in descending key order")
-	cmd.Flags().BoolVar(&opts.keysOnly, "keys-only", false, "emit keys only, one per line")
-	cmd.Flags().BoolVar(&opts.valuesOnly, "values-only", false, "emit values only, one per line")
-	cmd.Flags().BoolVar(&opts.withKey, "with-key", false, "include key wrapper in ndjson output")
 }
 
 func exactArgs(n int) cobra.PositionalArgs {
@@ -89,12 +86,9 @@ func validateOneOf(name, value string, allowed ...string) error {
 	return usagef("unknown %s %q", name, value)
 }
 
-func validateOutputFormat(cmd *cobra.Command, format string, withKey bool, allowed ...string) error {
-	if err := validateFormat(cmd, "output-format", format, allowed...); err != nil {
-		return err
-	}
-	if withKey && format != "ndjson" {
-		return usagef("--with-key requires ndjson format")
+func validateMissingOutput(cmd *cobra.Command, missing, format string) error {
+	if missing == "null" && format == "raw" {
+		return usagef("%s: --missing null requires --output-format line, kv, ndjson or keyed-ndjson", cmd.Name())
 	}
 	return nil
 }
@@ -121,19 +115,10 @@ func validateLimit(n int64) error {
 }
 
 func validateScanOptions(cmd *cobra.Command, opts scanOptions) error {
-	if err := validateOutputFormat(cmd, opts.format, opts.withKey, "kv", "ndjson", "raw", "frame"); err != nil {
+	if err := validateFormat(cmd, "output-format", opts.format, "kv", "line", "keys", "raw", "ndjson", "keyed-ndjson", "frame"); err != nil {
 		return err
 	}
-	if err := validateLimit(opts.limit); err != nil {
-		return err
-	}
-	if opts.keysOnly && opts.valuesOnly {
-		return usagef("--keys-only and --values-only cannot both be set")
-	}
-	if (opts.keysOnly || opts.valuesOnly) && opts.format != "kv" {
-		return usagef("--keys-only and --values-only require kv format")
-	}
-	return nil
+	return validateLimit(opts.limit)
 }
 
 func validateNDJSONKeyFields(format string, fields []string, sep string) error {

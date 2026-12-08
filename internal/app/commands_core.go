@@ -84,21 +84,23 @@ use --no-sync only when throughput matters more than crash durability.`,
 
 func (c *cli) getCommand() *cobra.Command {
 	var format, missing string
-	var withKey, noNewline bool
 	cmd := &cobra.Command{
 		Use:   "get <collection> <key>",
 		Short: "Read a value",
 		Long: `Read one key from a collection.
 
-Default output is the raw value plus a newline. Use --output-format when downstream
+Default line output is the value plus a newline. Use --output-format when downstream
 tools need key/value or NDJSON output. Missing keys exit 2 by default; --missing
 can skip them or emit a null-shaped record instead.`,
 		Args: collectionKeyArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateOutputFormat(cmd, format, withKey, "raw", "kv", "ndjson"); err != nil {
+			if err := validateFormat(cmd, "output-format", format, "line", "raw", "kv", "ndjson", "keyed-ndjson"); err != nil {
 				return err
 			}
 			if err := validateOneOf("missing", missing, "error", "skip", "null"); err != nil {
+				return err
+			}
+			if err := validateMissingOutput(cmd, missing, format); err != nil {
 				return err
 			}
 			s, err := c.openExisting()
@@ -109,18 +111,16 @@ can skip them or emit a null-shaped record instead.`,
 			key := []byte(args[1])
 			value, err := s.Get(args[0], key)
 			if errors.Is(err, store.ErrNotFound) {
-				return c.handleMissing(missing, key, format, withKey)
+				return c.handleMissing(missing, key, format)
 			}
 			if err != nil {
 				return storageErr(err)
 			}
-			return c.writeRecord(key, value, format, withKey, !noNewline)
+			return c.writeRecord(key, value, format)
 		},
 	}
-	cmd.Flags().StringVarP(&format, "output-format", "o", "raw", "raw|kv|ndjson output")
-	cmd.Flags().BoolVar(&withKey, "with-key", false, "include key wrapper in ndjson output")
+	cmd.Flags().StringVarP(&format, "output-format", "o", "line", "line|raw|kv|ndjson|keyed-ndjson output")
 	cmd.Flags().StringVar(&missing, "missing", "error", "error|skip|null for missing keys")
-	cmd.Flags().BoolVar(&noNewline, "no-newline", false, "suppress raw output newline")
 	return cmd
 }
 

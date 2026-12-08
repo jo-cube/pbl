@@ -150,13 +150,13 @@ pbl scan events --prefix 'u123:' --reverse --limit 10 --output-format ndjson
 Prefix and range bounds can be combined. Either range bound may be omitted:
 
 ```sh
-pbl scan events --prefix 'u123:' --start 'u123:2026-01-01' --keys-only
+pbl scan events --prefix 'u123:' --start 'u123:2026-01-01' --output-format keys
 pbl count events --prefix 'u123:' --end 'u123:2026-02-01'
 ```
 
 Count visits matching keys without fetching values. It counts records correctly
-regardless of newlines inside keys. Use `--values-only` to emit one value per line,
-or `--output-format raw` to concatenate values without separators.
+regardless of newlines inside keys. Use `--output-format line` to emit one value
+per line, or `--output-format raw` to concatenate values without separators.
 
 For compound joins, repeat `--on` in the same order as the import key fields:
 
@@ -170,7 +170,7 @@ Use `raw` for one opaque value under one key:
 
 ```sh
 cat payload.bin | pbl import artifacts --input-format raw --key build.tar
-pbl get artifacts build.tar --no-newline > build.tar
+pbl get artifacts build.tar --output-format raw > build.tar
 ```
 
 `raw` import and `put --stdin` read one complete value from stdin.

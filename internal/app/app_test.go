@@ -154,7 +154,7 @@ func TestCLIPutStdinValue(t *testing.T) {
 	if out, err, code := run(t, db, "from stdin", "put", "users", "a", "--stdin"); out != "" || err != "" || code != 0 {
 		t.Fatalf("put --stdin out=%q err=%q code=%d", out, err, code)
 	}
-	if out, err, code := run(t, db, "", "get", "users", "a", "--no-newline"); out != "from stdin" || err != "" || code != 0 {
+	if out, err, code := run(t, db, "", "get", "users", "a", "--output-format", "raw"); out != "from stdin" || err != "" || code != 0 {
 		t.Fatalf("get stdin value out=%q err=%q code=%d", out, err, code)
 	}
 }
@@ -173,7 +173,7 @@ func TestCLIMissingNullMatchesFormat(t *testing.T) {
 	if out, err, code := run(t, db, "", "get", "users", "missing", "--output-format", "ndjson", "--missing", "null"); out != "null\n" || err != "" || code != 0 {
 		t.Fatalf("ndjson missing out=%q err=%q code=%d", out, err, code)
 	}
-	if out, err, code := run(t, db, "", "get", "users", "missing", "--output-format", "ndjson", "--with-key", "--missing", "null"); out != "{\"_key\":\"missing\",\"_value\":null}\n" || err != "" || code != 0 {
+	if out, err, code := run(t, db, "", "get", "users", "missing", "--output-format", "keyed-ndjson", "--missing", "null"); out != "{\"_key\":\"missing\",\"_value\":null}\n" || err != "" || code != 0 {
 		t.Fatalf("ndjson missing with key out=%q err=%q code=%d", out, err, code)
 	}
 }
@@ -390,16 +390,16 @@ func TestCLIMetadataRawKeysAndValues(t *testing.T) {
 	if out, err, code := run(t, db, usersImport, "import", "users", "--input-format", "kv"); out != "" || err != "" || code != 0 {
 		t.Fatalf("kv import out=%q err=%q code=%d", out, err, code)
 	}
-	if out, err, code := run(t, db, "", "get", "blob", "one", "--no-newline"); out != "blob-value" || err != "" || code != 0 {
+	if out, err, code := run(t, db, "", "get", "blob", "one", "--output-format", "raw"); out != "blob-value" || err != "" || code != 0 {
 		t.Fatalf("raw get out=%q err=%q code=%d", out, err, code)
 	}
 	if out, err, code := run(t, db, "", "collections"); out != "blob\nusers\n" || err != "" || code != 0 {
 		t.Fatalf("collections out=%q err=%q code=%d", out, err, code)
 	}
-	if out, err, code := run(t, db, "", "scan", "users", "--keys-only", "--start", "u1", "--end", "u3"); out != "u1\nu2\n" || err != "" || code != 0 {
+	if out, err, code := run(t, db, "", "scan", "users", "--output-format", "keys", "--start", "u1", "--end", "u3"); out != "u1\nu2\n" || err != "" || code != 0 {
 		t.Fatalf("keys out=%q err=%q code=%d", out, err, code)
 	}
-	if out, err, code := run(t, db, "", "scan", "users", "--values-only", "--prefix", "u1"); out != "Ada\n" || err != "" || code != 0 {
+	if out, err, code := run(t, db, "", "scan", "users", "--output-format", "line", "--prefix", "u1"); out != "Ada\n" || err != "" || code != 0 {
 		t.Fatalf("values out=%q err=%q code=%d", out, err, code)
 	}
 	if out, err, code := run(t, db, "", "info"); !strings.Contains(out, "storage_format_version: 1\n") || !strings.Contains(out, "collections: 2\n") || err != "" || code != 0 {
@@ -681,8 +681,8 @@ func TestCLISelectionAndCount(t *testing.T) {
 		args []string
 		want string
 	}{
-		{[]string{"scan", "events", "--reverse", "--limit", "2", "--values-only"}, "4\n3\n"},
-		{[]string{"scan", "events", "--prefix", "a:", "--start", "a:2", "--reverse", "--keys-only"}, "a:3\na:2\n"},
+		{[]string{"scan", "events", "--reverse", "--limit", "2", "--output-format", "line"}, "4\n3\n"},
+		{[]string{"scan", "events", "--prefix", "a:", "--start", "a:2", "--reverse", "--output-format", "keys"}, "a:3\na:2\n"},
 		{[]string{"scan", "events", "--end", "a:2"}, "a:1\t1\n"},
 		{[]string{"scan", "events", "--start", "b:"}, "b:1\t4\n"},
 		{[]string{"scan", "events", "--start", "a:2", "--end", "a:2"}, ""},
@@ -690,7 +690,7 @@ func TestCLISelectionAndCount(t *testing.T) {
 		{[]string{"scan", "events", "--prefix", "a:", "--start", "b:"}, ""},
 		{[]string{"scan", "events", "--end", ""}, ""},
 		{[]string{"scan", "events", "--prefix", "", "--output-format", "raw"}, "1234"},
-		{[]string{"scan", "events", "--prefix", "a:", "--end", "a:3", "--reverse", "--limit", "1", "--output-format", "ndjson", "--with-key"}, "{\"_key\":\"a:2\",\"_value\":2}\n"},
+		{[]string{"scan", "events", "--prefix", "a:", "--end", "a:3", "--reverse", "--limit", "1", "--output-format", "keyed-ndjson"}, "{\"_key\":\"a:2\",\"_value\":2}\n"},
 		{[]string{"count", "events"}, "4\n"},
 		{[]string{"count", "events", "--prefix", "a:", "--start", "a:2", "--end", "b:"}, "2\n"},
 		{[]string{"count", "events", "--end", ""}, "0\n"},

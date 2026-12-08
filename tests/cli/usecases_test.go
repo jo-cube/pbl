@@ -168,7 +168,7 @@ func TestUseCaseCompoundKeyPrefixScan(t *testing.T) {
 	db := filepath.Join(t.TempDir(), "db")
 	for _, s := range []step{
 		{name: "import compound keys", args: []string{"import", "events", "--input-format", "ndjson", "--key-field", "user_id", "--key-field", "ts"}, stdin: compoundEventsNDJSON, code: 0},
-		{name: "prefix one user", args: []string{"scan", "events", "--prefix", "u1:", "--keys-only"}, wantOut: u1CompoundKeys, code: 0},
+		{name: "prefix one user", args: []string{"scan", "events", "--prefix", "u1:", "--output-format", "keys"}, wantOut: u1CompoundKeys, code: 0},
 	} {
 		runStep(t, db, s)
 	}

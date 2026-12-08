@@ -8,14 +8,13 @@ import (
 )
 
 type formatMapping struct {
-	Name        string   `json:"name"`
-	Old         []string `json:"old"`
-	Directional []string `json:"directional"`
-	Args        []string `json:"args"`
-	Stdin       string   `json:"stdin"`
-	Verify      []string `json:"verify"`
-	Want        string   `json:"want"`
-	WantStored  string   `json:"want_stored"`
+	Name       string   `json:"name"`
+	Old        []string `json:"old"`
+	Args       []string `json:"args"`
+	Stdin      string   `json:"stdin"`
+	Verify     []string `json:"verify"`
+	Want       string   `json:"want"`
+	WantStored string   `json:"want_stored"`
 }
 
 func TestFormatMappings(t *testing.T) {
@@ -40,13 +39,13 @@ func TestFormatMappings(t *testing.T) {
 					t.Fatalf("setup: out=%q stderr=%q code=%d", out, stderr, code)
 				}
 			}
-			args := tc.Directional
+			args := tc.Args
 			out, stderr, code := run(t, db, tc.Stdin, args...)
 			if code != 0 || stderr != "" {
 				t.Fatalf("out=%q stderr=%q code=%d", out, stderr, code)
 			}
 			if out != tc.Want {
-				t.Fatalf("out=%q want=%q", out, tc.Want)
+				t.Fatalf("out=%q want=%q (%v)", out, tc.Want, tc.Old)
 			}
 			if len(tc.Verify) > 0 {
 				out, stderr, code = run(t, db, "", tc.Verify...)

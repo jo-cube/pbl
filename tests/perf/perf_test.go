@@ -56,7 +56,7 @@ func TestPerfVolumeKVImportScanLookup(t *testing.T) {
 		want string
 	}{
 		{[]string{"count", "kv"}, strconv.Itoa(perfRecords) + "\n"},
-		{[]string{"scan", "kv", "--prefix", "k099", "--reverse", "--limit", "2", "--keys-only"}, "k099999\nk099998\n"},
+		{[]string{"scan", "kv", "--prefix", "k099", "--reverse", "--limit", "2", "--output-format", "keys"}, "k099999\nk099998\n"},
 	} {
 		out.Reset()
 		code := app.Main(append([]string{"--db", db}, tc.args...), strings.NewReader(""), &out, io.Discard)
@@ -140,7 +140,7 @@ func BenchmarkScan(b *testing.B) {
 		args []string
 	}{
 		{"all", []string{"scan", "kv"}},
-		{"keys", []string{"scan", "kv", "--keys-only"}},
+		{"keys", []string{"scan", "kv", "--output-format", "keys"}},
 		{"latest10", []string{"scan", "kv", "--reverse", "--limit", "10"}},
 		{"count", []string{"count", "kv"}},
 	} {
@@ -269,7 +269,7 @@ func BenchmarkNDJSON(b *testing.B) {
 						case "join":
 							run(b, db, data, "join", "docs", "--on", keyField, "--as", "doc")
 						case "scan":
-							run(b, db, "", "scan", "docs", "--output-format", "ndjson", "--with-key")
+							run(b, db, "", "scan", "docs", "--output-format", "keyed-ndjson")
 						}
 					}
 				})

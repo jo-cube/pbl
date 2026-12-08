@@ -72,7 +72,23 @@ requires line input and `--key` requires raw input. Raw import does not use batc
 explicit `--batch-size` or `--batch-bytes` is a usage error. Defaults do not trigger
 these errors.
 
-`raw` is uninterpreted bytes.
+Output formats and defaults:
+
+| Commands | Allowed output formats | Default |
+| --- | --- | --- |
+| get, get-many | line, raw, kv, ndjson, keyed-ndjson | line |
+| scan | kv, line, keys, raw, ndjson, keyed-ndjson, frame | kv |
+| collections | line, ndjson | line |
+| info, stats | text, ndjson | text |
+
+`line` output is value bytes plus LF. `raw` output is exactly value bytes,
+without separators or added newlines; multiple values concatenate. `keys` emits
+key bytes plus LF. `kv` emits key bytes, TAB, value bytes, LF. `ndjson` emits a
+validated JSON value plus LF. `keyed-ndjson` emits
+`{"_key":...,"_value":...}` plus LF. `frame` preserves binary keys and values.
+`--missing null` with raw output is a usage error before the database opens.
+
+`raw` input is uninterpreted bytes.
 
 `line` is one record per input line.
 
@@ -116,7 +132,7 @@ Ordered reads:
 
 ```text
 pbl scan <collection> [--prefix <prefix>] [--start <start>] [--end <end>]
-  [--reverse] [--limit <n>] [--output-format kv|ndjson|raw|frame]
+  [--reverse] [--limit <n>] [--output-format kv|line|keys|raw|ndjson|keyed-ndjson|frame]
 pbl count <collection> [--prefix <prefix>] [--start <start>] [--end <end>]
 ```
 

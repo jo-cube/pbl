@@ -10,7 +10,6 @@ import (
 
 func (c *cli) getManyCommand() *cobra.Command {
 	var inputFormat, format, missing, keySep string
-	var withKey bool
 	var fields []string
 	cmd := &cobra.Command{
 		Use:   "get-many <collection>",
@@ -18,13 +17,14 @@ func (c *cli) getManyCommand() *cobra.Command {
 		Long: `Read lookup keys from stdin and emit matching values in the same order.
 
 Line input treats each line as a key. NDJSON input reads one or more --key-field
-values from each object. Missing keys are skipped by default.`,
+values from each object. Missing keys are skipped by default.
+Default line output adds a newline to each value; raw concatenates value bytes.`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := validateFormat(cmd, "input-format", inputFormat, "line", "ndjson"); err != nil {
 				return err
 			}
-			if err := validateOutputFormat(cmd, format, withKey, "raw", "kv", "ndjson"); err != nil {
+			if err := validateFormat(cmd, "output-format", format, "line", "raw", "kv", "ndjson", "keyed-ndjson"); err != nil {
 				return err
 			}
 			if err := validateOneOf("missing", missing, "skip", "null", "error"); err != nil {
@@ -36,6 +36,9 @@ values from each object. Missing keys are skipped by default.`,
 			if err := validateNDJSONKeyFields(inputFormat, fields, keySep); err != nil {
 				return err
 			}
+			if err := validateMissingOutput(cmd, missing, format); err != nil {
+				return err
+			}
 			s, err := c.openExisting()
 			if err != nil {
 				return err
@@ -44,19 +47,18 @@ values from each object. Missing keys are skipped by default.`,
 			return c.forInputRecords(inputFormat, fields, keySep, func(rec codec.Record) error {
 				value, err := s.Get(args[0], rec.Key)
 				if errors.Is(err, store.ErrNotFound) {
-					return c.handleMissing(missing, rec.Key, format, withKey)
+					return c.handleMissing(missing, rec.Key, format)
 				}
 				if err != nil {
 					return storageErr(err)
 				}
-				return c.writeRecord(rec.Key, value, format, withKey, true)
+				return c.writeRecord(rec.Key, value, format)
 			})
 		},
 	}
 	cmd.Flags().StringVarP(&inputFormat, "input-format", "i", "line", "line|ndjson input")
-	cmd.Flags().StringVarP(&format, "output-format", "o", "raw", "raw|kv|ndjson output")
+	cmd.Flags().StringVarP(&format, "output-format", "o", "line", "line|raw|kv|ndjson|keyed-ndjson output")
 	cmd.Flags().StringVar(&missing, "missing", "skip", "skip|null|error for missing keys")
-	cmd.Flags().BoolVar(&withKey, "with-key", false, "include key wrapper in ndjson output")
 	cmd.Flags().StringArrayVar(&fields, "key-field", nil, "ndjson string key field; repeat for compound keys")
 	cmd.Flags().StringVar(&keySep, "key-sep", ":", "one-byte compound key separator")
 	return cmd

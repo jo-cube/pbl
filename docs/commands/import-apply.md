@@ -15,6 +15,9 @@ pbl import <collection> --input-format kv|line|ndjson|raw
 ```
 
 Imports records from stdin. Existing values are replaced by default.
+Explicit `--key-mode` requires line input; `--key` requires raw input; `--key-field`
+and `--key-sep` require NDJSON input. Raw import rejects explicit `--batch-size`
+and `--batch-bytes`. Default flag values do not trigger these usage errors.
 
 Flags:
 

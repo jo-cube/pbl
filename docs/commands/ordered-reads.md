@@ -6,8 +6,7 @@
 pbl scan <collection>
   [--prefix <prefix>] [--start <start>] [--end <end>]
   [--reverse] [--limit <n>]
-  [--output-format kv|ndjson|raw|frame]
-  [--keys-only|--values-only] [--with-key]
+  [--output-format kv|line|keys|raw|ndjson|keyed-ndjson|frame]
 ```
 
 Emits records in raw key-byte order, ascending by default.
@@ -25,19 +24,19 @@ Selection flags compose by intersection:
 number of emitted records in the chosen direction; `0` means no limit. An absent
 collection emits nothing; the database must exist.
 
-Output choices:
+Output choices with `--output-format` (`-o`):
 
-- Default `kv`: `key<TAB>value` followed by a newline.
-- `--keys-only` or `--values-only`: one key or value per line, using `kv` format.
-- `--output-format ndjson`: validate stored JSON and emit one JSON value per line.
-- `--output-format ndjson --with-key`: wrap each value as `{"_key":...,"_value":...}`.
+- Default `kv`: key bytes, TAB, value bytes, LF.
+- `line`: value bytes plus LF.
+- `keys`: key bytes plus LF.
+- `raw`: concatenate value bytes without separators or added newlines.
+- `ndjson`: validate stored JSON and emit one JSON value plus LF.
+- `keyed-ndjson`: wrap JSON as `{"_key":...,"_value":...}` plus LF.
   Numeric literals retain their precision; object member order is not a contract.
-- `--output-format raw`: concatenate value bytes without separators or added newlines.
-- `--output-format frame`: binary-safe put records containing both key and value.
+- `frame`: binary-safe put records containing both key and value.
 
-`--keys-only` and `--values-only` cannot be combined with another format.
-`--with-key` requires NDJSON. Use frame format for arbitrary bytes; line and KV
-output do not escape embedded tabs or newlines.
+Use frame format for arbitrary bytes; line, keys and KV output do not escape
+embedded tabs or newlines.
 
 Behind the scenes: selection becomes one bounded Pebble iterator. Reverse scans
 start at its high bound and limits stop iteration early. Key-only scans do not

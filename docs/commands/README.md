@@ -29,11 +29,11 @@ contract, global flags, formats, and exit codes, see [../cli.md](../cli.md).
 
 ## Formats
 
-`raw` is a value without a key wrapper. `get` adds a newline unless
-`--no-newline` is set. `scan --output-format raw` concatenates values without added
-newlines.
+Use `--input-format` (`-i`) for stdin and `--output-format` (`-o`) for stdout.
 
-`line` is one input record per line.
+`raw` output is exactly the stored value bytes; multiple values concatenate.
+`line` output is value bytes followed by LF. Input `line` reads one record per line.
+`keys` output is key bytes followed by LF and is available only on scans.
 
 `kv` is one input or output record per line:
 
@@ -44,7 +44,8 @@ key<TAB>value
 `ndjson` input is one JSON object per line. Key fields must be strings. Repeated
 `--key-field` flags build a compound key joined with the one-byte `--key-sep`,
 which defaults to `:`; key parts may not contain the separator. Output occupies
-one JSON value per line.
+one JSON value per line. `keyed-ndjson` output wraps each value as
+`{"_key":...,"_value":...}` followed by LF.
 
 `frame` is the binary-safe put/delete format accepted by `apply`. Frame export
 emits puts and can be piped back into `apply` without losing key or value bytes.

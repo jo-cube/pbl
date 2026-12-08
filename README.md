@@ -92,6 +92,11 @@ cat events.ndjson | pbl join users --on user_id --as user
 One Pebble directory stores all collections. A collection is a named logical
 keyspace. Keys are ordered bytes; values are opaque bytes.
 
+Use `--input-format` (`-i`) for input and `--output-format` (`-o`) for output.
+`get` and `get-many` default to `line` (value plus LF); `scan` defaults to `kv`.
+Raw output adds no bytes, so several values concatenate. `keys` emits scan keys
+plus LF; `keyed-ndjson` wraps each JSON value with `_key` and `_value`.
+
 The CLI formats are edge formats:
 
 - `kv`: one `key<TAB>value` record per line.
@@ -129,7 +134,7 @@ Ordered reads:
 
 ```text
 pbl scan <collection> [--prefix <prefix>] [--start <start>] [--end <end>]
-  [--reverse] [--limit <n>] [--output-format kv|ndjson|raw|frame]
+  [--reverse] [--limit <n>] [--output-format kv|line|keys|raw|ndjson|keyed-ndjson|frame]
 pbl count <collection> [--prefix <prefix>] [--start <start>] [--end <end>]
 ```
 

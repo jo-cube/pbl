@@ -41,21 +41,20 @@ metadata before storing the key.
 
 ```text
 pbl get <collection> <key>
-  [--output-format raw|kv|ndjson]
-  [--with-key]
+  [--output-format line|raw|kv|ndjson|keyed-ndjson]
   [--missing error|skip|null]
-  [--no-newline]
 ```
 
-Reads one value. Default output is raw value bytes plus a newline.
+Reads one value. Default `line` output is value bytes plus LF.
 
 Flags:
 
-- `--output-format`: choose raw value, `key<TAB>value`, or NDJSON output.
-- `--with-key`: wrap NDJSON output with `_key` and `_value`; requires NDJSON
-  format. KV output always includes the key.
-- `--missing`: choose whether missing keys exit 2, emit nothing, or emit null.
-- `--no-newline`: suppress the added newline for raw output.
+- `--output-format` (`-o`): `line` adds LF, `raw` emits only value bytes, `kv`
+  emits `key<TAB>value` plus LF, `ndjson` emits a JSON value plus LF, and
+  `keyed-ndjson` wraps JSON as `{"_key":...,"_value":...}` plus LF.
+- `--missing`: choose whether missing keys exit 2 (default `error`), emit nothing
+  (`skip`), or emit a null record (`null`). `null` with raw output is a usage error
+  checked before opening the database.
 
 Point keys must be non-empty.
 

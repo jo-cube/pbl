@@ -28,14 +28,14 @@ Default output is key<TAB>value; --output-format frame provides lossless export.
 			if err != nil {
 				return err
 			}
-			scanOpts.Limit, scanOpts.Reverse, scanOpts.KeysOnly = opts.limit, opts.reverse, opts.keysOnly
+			scanOpts.Limit, scanOpts.Reverse, scanOpts.KeysOnly = opts.limit, opts.reverse, opts.format == "keys"
 			s, err := c.openExisting()
 			if err != nil {
 				return err
 			}
 			defer c.closeStore(s)
 			return storageWrap(s.Scan(args[0], scanOpts, func(r store.Record) error {
-				return c.writeScanRecord(r.Key, r.Value, opts)
+				return c.writeRecord(r.Key, r.Value, opts.format)
 			}))
 		},
 	}

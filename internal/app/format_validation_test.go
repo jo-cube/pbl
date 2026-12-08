@@ -40,9 +40,9 @@ func TestInvalidFormatChoices(t *testing.T) {
 	}{
 		{[]string{"import", "users"}, "input-format", "kv, line, ndjson or raw"},
 		{[]string{"apply", "users"}, "input-format", "kcat or frame"},
-		{[]string{"get", "users", "a"}, "output-format", "raw, kv or ndjson"},
-		{[]string{"get-many", "users"}, "output-format", "raw, kv or ndjson"},
-		{[]string{"scan", "users"}, "output-format", "kv, ndjson, raw or frame"},
+		{[]string{"get", "users", "a"}, "output-format", "line, raw, kv, ndjson or keyed-ndjson"},
+		{[]string{"get-many", "users"}, "output-format", "line, raw, kv, ndjson or keyed-ndjson"},
+		{[]string{"scan", "users"}, "output-format", "kv, line, keys, raw, ndjson, keyed-ndjson or frame"},
 		{[]string{"collections"}, "output-format", "line or ndjson"},
 		{[]string{"info"}, "output-format", "text or ndjson"},
 		{[]string{"stats"}, "output-format", "text or ndjson"},
