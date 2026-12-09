@@ -213,8 +213,9 @@ retaining a maximum-sized record for the rest of an import.
 
 Continue closing committed Pebble batches: the WAL pipeline governs when their
 memory can safely be reused. Bulk writes use 16 MiB steady-state memtables,
-selective within-batch coalescing, and a success-only flush of WAL tails above
-4 MiB. The optional application Bloom filter uses eleven bits per expected key
+selective within-batch coalescing, and no WAL unless `--sync` is set: unsynced
+bulk commands flush memtables on every exit path after opening, and synced ones
+flush WAL tails above 4 MiB on success. The optional application Bloom filter uses eleven bits per expected key
 and six probes within a 64-byte block; Pebble's native SST filters are separate.
 
 See [ingestion performance notes](ingestion-performance.md) for benchmark

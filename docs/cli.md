@@ -67,8 +67,24 @@ Single-key writes and collection drops sync by default. Bulk commands (`import`,
 is set.
 Use `--sync=false` on `put`, `del`, or `drop` to disable data-commit sync.
 Boolean values require `=`: a bare `false` is read as a positional argument.
-Database initialization and new-collection metadata are always synced,
-independently of this flag.
+Database initialization and new-collection metadata are always durable before
+any data is written, independently of this flag.
+
+Without `--sync`, bulk commands write without a write-ahead log. If the
+process is killed or the machine stops, the collection keeps a prefix of the
+committed input, which can be shorter than the batches already reported; rerun
+the command, or use `--sync` to make each batch durable as it commits.
+
+Without `--sync`, a bulk command flushes committed batches to disk before it
+exits, on success and on every error after the first commit, so a reported
+`; N batches already committed` holds once the command has exited.
+
+To build a new database all or nothing, import into a temporary path and rename
+it on success:
+
+```sh
+pbl -d new.tmp import users -i kv < users.tsv && mv new.tmp new
+```
 
 ## Missing Keys
 

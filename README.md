@@ -129,8 +129,10 @@ Stream commands preserve input order. Diagnostics go to stderr; stdout is data.
 
 `put`, `del`, and `drop` sync data commits by default; `import`, `apply`, and
 `del-many` default to no data-commit sync. Use `--sync` to enable it or
-`--sync=false` to disable it. Boolean values require `=`. Database initialization
-and new-collection metadata are always synced.
+`--sync=false` to disable it. Boolean values require `=`. Without `--sync`, bulk
+commands skip the write-ahead log and flush before exiting; a killed process keeps
+a prefix of the input (see [durability](docs/cli.md#durability)). Database
+initialization and new-collection metadata are always durable before data.
 
 ## Command Map
 

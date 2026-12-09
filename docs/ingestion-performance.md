@@ -14,10 +14,19 @@ Bulk ingestion uses ordinary Pebble batches and the existing ordered decoders:
   repeat keys. A stable sort retains the last put/delete per full physical key
   within the atomic batch. Input operation counts and byte limits still determine
   commits. Scratch buffers are cleared and pooled only up to 4,096 entries.
-- Successful streaming import, apply, and del-many commands flush outstanding
-  WAL tails above 4 MiB before close, bounding next-command replay. Smaller tails
-  avoid this extra IO. Failure paths retain earlier committed batches and discard
-  pending operations. Final flush errors propagate after committed data remains.
+- Without `--sync`, import, apply, and del-many open Pebble with the WAL
+  disabled. New metadata is flushed before input is read, and committed batches are
+  flushed before close on success and on every error path. Compared with writing
+  the WAL, bytes written per record fall by about 40-50% for random values and
+  85-90% for compressible values, for both new-database imports and applies to
+  an existing collection; CPU per record and peak RSS fall as well. A killed
+  process keeps a prefix of the committed input.
+- With `--sync`, the commands write and sync the WAL per batch as before, and a
+  successful command flushes WAL tails above 4 MiB before close, bounding
+  next-command replay. Smaller tails avoid this extra IO.
+- Failure paths retain earlier committed batches and discard pending operations.
+  A flush error after another error is appended to it; that error keeps its exit
+  code.
 - The optional application delete Bloom filter uses eleven bits per expected key,
   rounded to 64-byte blocks, one seeded 64-bit hash, six local multiplicative
   probes, and a fixed one-bit reduction. It allocates no memory per operation.

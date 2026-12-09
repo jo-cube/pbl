@@ -1,7 +1,9 @@
 # Import And Apply
 
-Database initialization and new-collection metadata are always synced,
-independently of `--sync`.
+Database initialization and new-collection metadata are always durable before
+any data is written, independently of `--sync`. Without `--sync`, writes skip
+the write-ahead log; see [durability](../cli.md#durability) for what a killed
+process keeps.
 
 ## import
 
@@ -44,7 +46,8 @@ Flags:
   an existing or repeated input key. These policies apply across batches and
   to frame and raw input. Raw `keep` can return without reading stdin if the key
   exists.
-- `--sync`: sync each data commit (default `false`). Use `--sync=true` or
+- `--sync`: write each data commit through the write-ahead log and sync it
+  (default `false`; see [durability](../cli.md#durability)). Use `--sync=true` or
   `--sync` to enable it, and `--sync=false` to disable it; values require `=`.
 
 Behind the scenes: import initializes the database if needed, ensures collection
@@ -77,7 +80,8 @@ Flags:
   required with `--bloom-filter`. Counts accept plain numbers or decimal `K`,
   `M`, and `B` suffixes.
 - `--stats`: after success, write ingest stats to stderr.
-- `--sync`: sync each data commit (default `false`). Use `--sync=true` or
+- `--sync`: write each data commit through the write-ahead log and sync it
+  (default `false`; see [durability](../cli.md#durability)). Use `--sync=true` or
   `--sync` to enable it, and `--sync=false` to disable it; values require `=`.
 
 Behind the scenes: `apply` materializes the latest state from an ordered stream.
@@ -101,6 +105,7 @@ construction and preload, and database close; use command wall time to measure
 the complete operation. Batch limits and counts continue to describe these input
 operations. Repeated keys within a batch may be reduced to their final operation.
 
-Successful streaming bulk commands flush a remaining WAL tail larger than
-4 MiB before closing, limiting replay work on the next invocation. This does not
-fsync every batch or change which batches remain committed after an input error.
+Without `--sync`, bulk commands flush committed batches before closing, on
+success and on errors after the first commit. With `--sync`, they flush a
+remaining WAL tail larger than 4 MiB before closing, limiting replay work on the
+next invocation.

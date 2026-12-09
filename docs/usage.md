@@ -40,8 +40,11 @@ Staging avoids competing opens; `pipefail` exposes upstream failures in pipeline
 `put`, `del`, and `drop` default to `--sync=true`. Bulk commands (`import`,
 `apply`, and `del-many`) default to `--sync=false`; add `--sync` to sync each
 data commit. Values require `=`: use `--sync=false` to disable sync, because a
-bare `false` is a positional argument. Database initialization and new-collection
-metadata are always synced.
+bare `false` is a positional argument. Without `--sync`, bulk commands skip the
+write-ahead log and flush before exiting; a killed process keeps a prefix of the
+input, so rerun the command or use `--sync` (see
+[durability](cli.md#durability)). Database initialization and new-collection
+metadata are always durable before data.
 
 ## Key/Value Table
 
