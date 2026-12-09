@@ -11,12 +11,16 @@ import (
 func (c *cli) initCommand() *cobra.Command {
 	var ifNotExists bool
 	cmd := &cobra.Command{
-		Use:   "init",
-		Short: "Initialize a database",
-		Long: `Initialize the Pebble directory and write pbl storage metadata.
+		GroupID: "database",
+		Use:     "init",
+		Short:   "Initialize a database",
+		Long: `Initialize the database directory and storage metadata.
+Use --if-not-exists to tolerate an initialized compatible database.
 
-Success writes no stdout. Use --if-not-exists in scripts that should tolerate an
-already-initialized compatible database.`,
+stdin: none; stdout: none.
+See docs/commands/core.md#init.`,
+		Example: `  pbl --db ./data.pbl init
+  pbl init --if-not-exists`,
 		Args: exactArgs(0),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			s, err := c.open()
@@ -37,15 +41,18 @@ already-initialized compatible database.`,
 
 func (c *cli) putCommand() *cobra.Command {
 	var stdinValue bool
-	var sync syncOptions
+	var sync bool
 	cmd := &cobra.Command{
-		Use:   "put <collection> <key> <value>",
-		Short: "Store a key-value pair",
-		Long: `Store or replace one key in a collection.
+		GroupID: "records",
+		Use:     "put <collection> <key> [value]",
+		Short:   "Store a key-value pair",
+		Long: `Store or replace one value; create the database and collection if needed.
+Pass a value argument, or use --stdin to read all bytes. Syncs by default.
 
-Without --stdin, the value is the third argument. With --stdin, pbl reads all
-stdin bytes as the value, including newlines. Single-key writes sync by default;
-use --no-sync only when throughput matters more than crash durability.`,
+stdin: raw value with --stdin, otherwise none; stdout: none.
+See docs/commands/core.md#put.`,
+		Example: `  pbl put names u1 Ada
+  printf 'Grace\n' | pbl put names u2 --stdin`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if stdinValue {
 				return collectionKeyArgs(2)(cmd, args)
@@ -53,9 +60,6 @@ use --no-sync only when throughput matters more than crash durability.`,
 			return collectionKeyArgs(3)(cmd, args)
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateSync(sync); err != nil {
-				return err
-			}
 			var value []byte
 			if stdinValue {
 				b, err := codec.ReadRaw(c.stdin)
@@ -74,34 +78,39 @@ use --no-sync only when throughput matters more than crash durability.`,
 				return err
 			}
 			defer c.closeStore(s)
-			return storageWrap(s.Put(args[0], []byte(args[1]), value, store.WriteOptions{Sync: writeSync(sync, true)}))
+			return storageWrap(s.Put(args[0], []byte(args[1]), value, c.dataWriteOptions(store.WriteOptions{Sync: sync})))
 		},
 	}
 	cmd.Flags().BoolVar(&stdinValue, "stdin", false, "read value from stdin")
-	addSyncFlags(cmd, &sync)
+	addSyncFlag(cmd, &sync, true)
 	return cmd
 }
 
 func (c *cli) getCommand() *cobra.Command {
 	var format, missing string
-	var withKey, noNewline bool
 	cmd := &cobra.Command{
-		Use:   "get <collection> <key>",
-		Short: "Read a value",
-		Long: `Read one key from a collection.
+		GroupID: "records",
+		Use:     "get <collection> <key>",
+		Short:   "Read a value",
+		Long: `Read one value; missing keys exit 2 by default.
+Line output adds LF; raw output adds no bytes.
 
-Default output is the raw value plus a newline. Use --format when downstream
-tools need key/value or NDJSON output. Missing keys exit 2 by default; --missing
-can skip them or emit a null-shaped record instead.`,
+stdin: none; stdout: value in --output-format.
+See docs/commands/core.md#get.`,
+		Example: `  pbl get names u1
+  pbl get names u1 -o raw > name.txt`,
 		Args: collectionKeyArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateOutputFormat(format, withKey, "raw", "kv", "ndjson"); err != nil {
+			if err := validateFormat(cmd, "output-format", format, "line", "raw", "kv", "ndjson", "keyed-ndjson"); err != nil {
 				return err
 			}
 			if err := validateOneOf("missing", missing, "error", "skip", "null"); err != nil {
 				return err
 			}
-			s, err := c.openExisting()
+			if err := validateMissingOutput(cmd, missing, format); err != nil {
+				return err
+			}
+			s, err := c.openReadOnly()
 			if err != nil {
 				return err
 			}
@@ -109,34 +118,36 @@ can skip them or emit a null-shaped record instead.`,
 			key := []byte(args[1])
 			value, err := s.Get(args[0], key)
 			if errors.Is(err, store.ErrNotFound) {
-				return c.handleMissing(missing, key, format, withKey)
+				return c.handleMissing(missing, key, format)
 			}
 			if err != nil {
 				return storageErr(err)
 			}
-			return c.writeRecord(key, value, format, withKey, !noNewline)
+			return c.writeRecord(key, value, format)
 		},
 	}
-	cmd.Flags().StringVar(&format, "format", "raw", "raw|kv|ndjson output")
-	cmd.Flags().BoolVar(&withKey, "with-key", false, "include key wrapper in ndjson output")
-	cmd.Flags().StringVar(&missing, "missing", "error", "error|skip|null for missing keys")
-	cmd.Flags().BoolVar(&noNewline, "no-newline", false, "suppress raw output newline")
+	cmd.Flags().StringVarP(&format, "output-format", "o", "line", "line|raw|kv|ndjson|keyed-ndjson")
+	cmd.Flags().StringVar(&missing, "missing", "error", "error|skip|null; raw: no null")
 	return cmd
 }
 
 func (c *cli) delCommand() *cobra.Command {
-	var failMissing bool
-	var sync syncOptions
+	var missing string
+	var sync bool
 	cmd := &cobra.Command{
-		Use:   "del <collection> <key>",
-		Short: "Delete a key",
-		Long: `Delete one key from a collection.
+		GroupID: "records",
+		Use:     "del <collection> <key>",
+		Short:   "Delete a key",
+		Long: `Delete one key; missing keys succeed unless --missing error is set.
+Syncs by default. The database must exist.
 
-Missing keys are success by default so delete is idempotent in scripts. Add
---fail-missing when absence should exit 2. Single-key deletes sync by default.`,
+stdin: none; stdout: none.
+See docs/commands/core.md#del.`,
+		Example: `  pbl del names u1
+  pbl del names u2 --missing error`,
 		Args: collectionKeyArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateSync(sync); err != nil {
+			if err := validateFormat(cmd, "missing", missing, "skip", "error"); err != nil {
 				return err
 			}
 			s, err := c.openExisting()
@@ -144,7 +155,7 @@ Missing keys are success by default so delete is idempotent in scripts. Add
 				return err
 			}
 			defer c.closeStore(s)
-			if failMissing {
+			if missing == "error" {
 				found, err := s.Has(args[0], []byte(args[1]))
 				if err != nil {
 					return storageErr(err)
@@ -153,36 +164,62 @@ Missing keys are success by default so delete is idempotent in scripts. Add
 					return notFoundf("not found")
 				}
 			}
-			return storageWrap(s.Delete(args[0], []byte(args[1]), store.WriteOptions{Sync: writeSync(sync, true)}))
+			return storageWrap(s.Delete(args[0], []byte(args[1]), c.dataWriteOptions(store.WriteOptions{Sync: sync})))
 		},
 	}
-	cmd.Flags().BoolVar(&failMissing, "fail-missing", false, "exit 2 if missing")
-	addSyncFlags(cmd, &sync)
+	cmd.Flags().StringVar(&missing, "missing", "skip", "skip|error for missing keys")
+	addSyncFlag(cmd, &sync, true)
 	return cmd
 }
 
 func (c *cli) dropCommand() *cobra.Command {
-	var sync syncOptions
+	var sync bool
 	cmd := &cobra.Command{
-		Use:   "drop <collection>",
-		Short: "Delete a collection and all its records",
-		Long: `Atomically delete all records and metadata for one collection.
+		GroupID: "database",
+		Use:     "drop <collection>",
+		Short:   "Delete a collection and all its records",
+		Long: `Atomically delete a collection's records and metadata; sync by default.
+An absent collection succeeds. The database must exist.
 
-An absent collection is success. The database must exist. The operation syncs
-by default and writes no stdout. Disk space is reclaimed by Pebble compaction.`,
-		Args: collectionArgs(1),
+stdin: none; stdout: none.
+See docs/commands/core.md#drop.`,
+		Example: `  pbl drop scratch`,
+		Args:    collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateSync(sync); err != nil {
-				return err
-			}
 			s, err := c.openExisting()
 			if err != nil {
 				return err
 			}
 			defer c.closeStore(s)
-			return storageWrap(s.Drop(args[0], store.WriteOptions{Sync: writeSync(sync, true)}))
+			return storageWrap(s.Drop(args[0], c.dataWriteOptions(store.WriteOptions{Sync: sync})))
 		},
 	}
-	addSyncFlags(cmd, &sync)
+	addSyncFlag(cmd, &sync, true)
 	return cmd
+}
+
+func (c *cli) compactCommand() *cobra.Command {
+	return &cobra.Command{
+		GroupID: "database",
+		Use:     "compact <collection>",
+		Short:   "Reclaim space after collection deletes",
+		Long: `Compact a collection's key range and wait for completion.
+An absent or dropped collection succeeds. The database must exist.
+Compaction rewrites data, needs temporary free space, and holds the database
+for its duration. Other collections' data and all metadata are preserved.
+
+stdin: none; stdout: none.
+See docs/commands/core.md#compact.`,
+		Example: `  pbl del-many users < stale-ids.txt
+  pbl compact users`,
+		Args: collectionArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			s, err := c.openExisting()
+			if err != nil {
+				return err
+			}
+			defer c.closeStore(s)
+			return storageWrap(s.Compact(args[0]))
+		},
+	}
 }

@@ -1,0 +1,22 @@
+Count matching keys exactly; an empty or absent collection counts as zero.
+Uses the same --prefix and half-open [--start, --end) selection as scan.
+
+stdin: none; stdout: decimal count plus LF.
+See docs/commands/ordered-reads.md#count.
+
+Usage:
+  pbl count <collection> [flags]
+
+Examples:
+  pbl count names
+  pbl count names --start u1 --end u3
+
+Flags:
+      --end string      exclusive key bound; omitted means no upper bound
+  -h, --help            help for count
+      --prefix string   key prefix filter
+      --start string    inclusive key bound; omitted means no lower bound
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

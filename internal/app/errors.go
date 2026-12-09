@@ -33,13 +33,22 @@ type appError struct {
 }
 
 func (e *appError) Error() string {
-	if e.err == nil {
+	if e.msg != "" {
 		return e.msg
 	}
-	if e.msg == "" {
+	if e.err != nil {
 		return e.err.Error()
 	}
-	return e.msg + ": " + e.err.Error()
+	return ""
+}
+
+func (e *appError) Unwrap() error { return e.err }
+
+func quoteText(s string) string {
+	if len(s) > 64 {
+		s = s[:64] + "..."
+	}
+	return fmt.Sprintf("%q", s)
 }
 
 func exitCode(err error) int {
@@ -112,5 +121,17 @@ func notFoundf(f string, a ...any) error {
 }
 
 func partialErr(err error) error {
-	return &appError{kind: kindPartial, err: err}
+	return &appError{kind: kindPartial, err: err, msg: err.Error() + "; stdout is incomplete"}
+}
+
+func committedInputErr(err error, batches int64) error {
+	err = badInputErr(err)
+	if batches == 0 || exitCode(err) != codeBadInput {
+		return err
+	}
+	plural := ""
+	if batches != 1 {
+		plural = "es"
+	}
+	return fmt.Errorf("%w; %d batch%s already committed", err, batches, plural)
 }

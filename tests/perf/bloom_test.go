@@ -22,7 +22,7 @@ func BenchmarkBloomApplyExisting(b *testing.B) {
 						b.StopTimer()
 						db := filepath.Join(b.TempDir(), "db")
 						setup := newBloomKafkaReader(existing, 0, 1, 0)
-						args := []string{"--db", db, "apply", "events", "--format", "kcat"}
+						args := []string{"--db", db, "apply", "events", "--input-format", "kcat"}
 						if code := app.Main(args, setup, io.Discard, io.Discard); code != 0 {
 							b.Fatalf("setup exit %d", code)
 						}

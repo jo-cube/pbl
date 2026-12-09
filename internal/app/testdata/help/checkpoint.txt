@@ -1,0 +1,19 @@
+Copy every collection and all metadata, including earlier unsynced writes.
+The source must exist. The destination must be a new path outside the source.
+Open the copy with --db <dest>.
+
+stdin: none; stdout: none.
+See docs/commands/core.md#checkpoint.
+
+Usage:
+  pbl checkpoint <dest> [flags]
+
+Examples:
+  pbl --db ./data.pbl checkpoint ./snapshot.pbl
+
+Flags:
+  -h, --help   help for checkpoint
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

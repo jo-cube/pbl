@@ -100,7 +100,7 @@ func TestApplyBloomOrderedState(t *testing.T) {
 						fmt.Fprintf(&seed, "P %d 4\n%sseed", len(key), key)
 						want[key] = "seed"
 					}
-					if out, err, code := run(t, db, seed.String(), "apply", "events", "--format", "frame"); code != 0 || out != "" || err != "" {
+					if out, err, code := run(t, db, seed.String(), "apply", "events", "--input-format", "frame"); code != 0 || out != "" || err != "" {
 						t.Fatalf("seed: %d %q %q", code, out, err)
 					}
 					if _, err, code := run(t, db, "", "put", "other", "key-000", "sentinel"); code != 0 {
@@ -131,7 +131,7 @@ func TestApplyBloomOrderedState(t *testing.T) {
 							}
 						}
 					}
-					if out, err, code := run(t, db, input.String(), "apply", "events", "--format", format, "--batch-size", batchSize, "--bloom-filter", "--expected-key-count", expected); code != 0 || out != "" || err != "" {
+					if out, err, code := run(t, db, input.String(), "apply", "events", "--input-format", format, "--batch-size", batchSize, "--bloom-filter", "--expected-key-count", expected); code != 0 || out != "" || err != "" {
 						t.Fatalf("apply: %d %q %q", code, out, err)
 					}
 					keys := make([]string, 0, len(want))
@@ -143,7 +143,7 @@ func TestApplyBloomOrderedState(t *testing.T) {
 					for _, k := range keys {
 						fmt.Fprintf(&expectedOutput, "P %d %d\n%s%s", len(k), len(want[k]), k, want[k])
 					}
-					if out, err, code := run(t, db, "", "scan", "events", "--format", "frame"); code != 0 || out != expectedOutput.String() || err != "" {
+					if out, err, code := run(t, db, "", "scan", "events", "--output-format", "frame"); code != 0 || out != expectedOutput.String() || err != "" {
 						t.Fatalf("scan: %d %q want=%q err=%q", code, out, expectedOutput.String(), err)
 					}
 					if out, err, code := run(t, db, "", "get", "other", "key-000"); code != 0 || out != "sentinel\n" || err != "" {
@@ -187,7 +187,7 @@ func TestApplyBloomRecoversWAL(t *testing.T) {
 		key := strconv.Itoa(i)
 		fmt.Fprintf(&input, "D %d\n%s", len(key), key)
 	}
-	if out, err, code := run(t, db, input.String(), "apply", "events", "--format", "frame", "--bloom-filter", "--expected-key-count", "128", "--sync"); code != 0 || out != "" || err != "" {
+	if out, err, code := run(t, db, input.String(), "apply", "events", "--input-format", "frame", "--bloom-filter", "--expected-key-count", "128", "--sync"); code != 0 || out != "" || err != "" {
 		t.Fatalf("recovery apply: %d %q %q", code, out, err)
 	}
 	if out, err, code := run(t, db, "", "count", "events"); code != 0 || out != "0\n" || err != "" {
@@ -203,7 +203,7 @@ func TestApplyBloomRebuildAfterInputFailure(t *testing.T) {
 		fmt.Fprintf(&input, "P %d 1\n%sv", len(key), key)
 	}
 	input.WriteString("P 7 1\npendingvD 4\nx")
-	if out, err, code := run(t, db, input.String(), "apply", "events", "--format", "frame", "--batch-size", "128", "--bloom-filter", "--expected-key-count", "128", "--sync"); code != 4 || out != "" || err == "" {
+	if out, err, code := run(t, db, input.String(), "apply", "events", "--input-format", "frame", "--batch-size", "128", "--bloom-filter", "--expected-key-count", "128", "--sync"); code != 4 || out != "" || err == "" {
 		t.Fatalf("failed apply: %d %q %q", code, out, err)
 	}
 	input.Reset()
@@ -212,7 +212,7 @@ func TestApplyBloomRebuildAfterInputFailure(t *testing.T) {
 		fmt.Fprintf(&input, "D %d\n%s", len(key), key)
 	}
 	input.WriteString("D 7\npending")
-	if out, err, code := run(t, db, input.String(), "apply", "events", "--format", "frame", "--bloom-filter", "--expected-key-count", "128"); code != 0 || out != "" || err != "" {
+	if out, err, code := run(t, db, input.String(), "apply", "events", "--input-format", "frame", "--bloom-filter", "--expected-key-count", "128"); code != 0 || out != "" || err != "" {
 		t.Fatalf("resume: %d %q %q", code, out, err)
 	}
 	if out, err, code := run(t, db, "", "count", "events"); code != 0 || out != "0\n" || err != "" {

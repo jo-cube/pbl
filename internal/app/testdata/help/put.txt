@@ -1,0 +1,21 @@
+Store or replace one value; create the database and collection if needed.
+Pass a value argument, or use --stdin to read all bytes. Syncs by default.
+
+stdin: raw value with --stdin, otherwise none; stdout: none.
+See docs/commands/core.md#put.
+
+Usage:
+  pbl put <collection> <key> [value] [flags]
+
+Examples:
+  pbl put names u1 Ada
+  printf 'Grace\n' | pbl put names u2 --stdin
+
+Flags:
+  -h, --help    help for put
+      --stdin   read value from stdin
+      --sync    sync each write; --sync=false disables (default true)
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

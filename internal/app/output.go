@@ -3,17 +3,28 @@ package app
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 
 	"github.com/jo-cube/pbl/internal/codec"
 )
+
+func (c *cli) flushStdout() error {
+	if out, ok := c.stdout.(interface{ Flush() error }); ok {
+		return runtimeWrap(out.Flush())
+	}
+	return nil
+}
 
 func (c *cli) forInputRecords(inputFormat string, fields []string, sep string, fn func(codec.Record) error) error {
 	check := func(rec codec.Record) error {
 		if len(rec.Key) == 0 {
 			return badInputf("line %d: empty key", rec.Line)
 		}
-		return fn(rec)
+		if err := fn(rec); err != nil {
+			return fmt.Errorf("line %d: %w", rec.Line, err)
+		}
+		return nil
 	}
 	switch inputFormat {
 	case "line":
@@ -46,63 +57,53 @@ func (c *cli) writeJoin(rec codec.Record, value []byte, asField string, missing 
 		obj[asField] = nil
 	} else {
 		if len(value) == 0 {
-			return badInputf("stored value for key %q is not valid JSON", rec.Key)
+			return badInputf("stored value for key %s is not valid JSON", quoteText(string(rec.Key)))
 		}
 		obj[asField] = json.RawMessage(value)
 	}
 	// Marshal validates RawMessages while encoding; input fields are already valid.
 	out, err := json.Marshal(obj)
 	if err != nil {
-		return badInputf("stored value for key %q is not valid JSON", rec.Key)
+		return badInputf("stored value for key %s is not valid JSON", quoteText(string(rec.Key)))
 	}
 	return runtimeWrap(codec.WriteLine(c.stdout, out))
 }
 
-func (c *cli) writeScanRecord(key, value []byte, opts scanOptions) error {
-	if opts.keysOnly {
-		return runtimeWrap(codec.WriteLine(c.stdout, key))
-	}
-	if opts.valuesOnly {
-		return runtimeWrap(codec.WriteLine(c.stdout, value))
-	}
-	if opts.format == "frame" {
-		return runtimeWrap(codec.WriteFramePut(c.stdout, key, value))
-	}
-	return c.writeRecord(key, value, opts.format, opts.withKey, false)
-}
-
-func (c *cli) writeRecord(key, value []byte, format string, withKey, newline bool) error {
+func (c *cli) writeRecord(key, value []byte, format string) error {
 	switch format {
+	case "line":
+		return runtimeWrap(codec.WriteLine(c.stdout, value))
+	case "keys":
+		return runtimeWrap(codec.WriteLine(c.stdout, key))
 	case "raw":
-		if newline {
-			return runtimeWrap(codec.WriteLine(c.stdout, value))
-		}
 		_, err := c.stdout.Write(value)
 		return runtimeWrap(err)
 	case "kv":
 		return runtimeWrap(codec.WriteKV(c.stdout, key, value))
-	case "ndjson":
-		out, err := codec.FormatNDJSONValue(key, value, withKey)
+	case "frame":
+		return runtimeWrap(codec.WriteFramePut(c.stdout, key, value))
+	case "ndjson", "keyed-ndjson":
+		out, err := codec.FormatNDJSONValue(key, value, format == "keyed-ndjson")
 		if err != nil {
 			return badInputErr(err)
 		}
 		return runtimeWrap(codec.WriteLine(c.stdout, out))
 	default:
-		return usagef("unknown format %q", format)
+		return usagef("unknown output format %q", format)
 	}
 }
 
-func (c *cli) handleMissing(policy string, key []byte, format string, withKey bool) error {
+func (c *cli) handleMissing(policy string, key []byte, format string) error {
 	switch policy {
 	case "error":
-		return notFoundf("not found")
+		return notFoundf("key %s not found", quoteText(string(key)))
 	case "skip":
 		return nil
 	case "null":
 		if format == "kv" {
 			return runtimeWrap(codec.WriteKV(c.stdout, key, []byte("null")))
 		}
-		if format == "ndjson" && withKey {
+		if format == "keyed-ndjson" {
 			out, _ := json.Marshal(map[string]any{"_key": string(key), "_value": nil})
 			return runtimeWrap(codec.WriteLine(c.stdout, out))
 		}

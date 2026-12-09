@@ -1,0 +1,24 @@
+Look up keys in input order; skip missing keys by default.
+Line output adds LF; raw output concatenates value bytes.
+
+stdin: line keys or ndjson objects; stdout: values in --output-format.
+See docs/commands/streams.md#get-many.
+
+Usage:
+  pbl get-many <collection> [flags]
+
+Examples:
+  printf 'u2\nu1\n' | pbl get-many names
+  printf '{"id":"u1"}\n' | pbl get-many names -i ndjson --key-field id -o kv
+
+Flags:
+  -h, --help                    help for get-many
+  -i, --input-format string     line|ndjson input (default "line")
+      --key-field stringArray   (ndjson) required string field; repeatable
+      --key-sep string          (ndjson) compound key separator (default ":")
+      --missing string          skip|null|error; raw: no null (default "skip")
+  -o, --output-format string    line|raw|kv|ndjson|keyed-ndjson (default "line")
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

@@ -1,0 +1,21 @@
+Delete one key; missing keys succeed unless --missing error is set.
+Syncs by default. The database must exist.
+
+stdin: none; stdout: none.
+See docs/commands/core.md#del.
+
+Usage:
+  pbl del <collection> <key> [flags]
+
+Examples:
+  pbl del names u1
+  pbl del names u2 --missing error
+
+Flags:
+  -h, --help             help for del
+      --missing string   skip|error for missing keys (default "skip")
+      --sync             sync each write; --sync=false disables (default true)
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

@@ -1,0 +1,19 @@
+Show database path, storage format version, collection count, and creation time.
+
+stdin: none; stdout: metadata as text or one ndjson object.
+See docs/commands/metadata.md#info.
+
+Usage:
+  pbl info [flags]
+
+Examples:
+  pbl info
+  pbl info -o ndjson
+
+Flags:
+  -h, --help                   help for info
+  -o, --output-format string   text|ndjson output (default "text")
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

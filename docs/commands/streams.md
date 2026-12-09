@@ -1,67 +1,82 @@
-# Stream Commands
+# Stream commands
+
+Each command reads stdin one record at a time and keeps input order.
+
+## Input
+
+`get-many`, `del-many` and `exists` share these input flags:
+
+- `-i`: `line` (default) or `ndjson`. With `line`, each line is a key.
+- `--key-field`: for `ndjson`, required. Repeat it for a compound key; dotted
+  paths address nested fields.
+- `--key-sep`: separator between compound key parts (default `:`).
+
+See [input formats](../cli.md#input-formats) and
+[text input rules](../cli.md#text-input-rules).
 
 ## get-many
 
 ```text
 pbl get-many <collection>
-  [--input-format line|ndjson]
-  [--key-field <field>]
-  [--key-sep <sep>]
-  [--format raw|kv|ndjson]
-  [--with-key]
+  [-i line|ndjson] [--key-field <field>] [--key-sep <sep>]
+  [-o line|raw|kv|ndjson|keyed-ndjson]
   [--missing skip|null|error]
 ```
 
-Reads lookup keys from stdin and emits matching values in the same order. Missing
-keys are skipped by default. With `--missing null`, missing keys emit a null
-record; a present empty value in raw output emits an empty line. `--with-key`
-requires NDJSON output.
+Reads keys from stdin and writes their values in the same order.
 
-NDJSON key fields must be strings. `get-many` joins repeated key fields with
-the one-byte `--key-sep`, which defaults to `:`; compound key parts may not
-contain the separator.
+```sh
+printf 'u2\nnope\nu1\n' | pbl get-many names -o kv
+```
 
-Behind the scenes: each input record is looked up independently. If a later
-lookup fails after stdout has already been written, pbl exits with partial
-failure code 6.
+```text
+u2	Grace
+u1	Ada
+```
+
+Flags:
+
+- `-o`: output format (default `line`). A stored empty value prints an empty
+  line. See [output formats](../cli.md#output-formats).
+- `--missing`: `skip` (default), `null` or `error`. See
+  [missing keys](../cli.md#missing-keys).
 
 ## del-many
 
 ```text
 pbl del-many <collection>
-  [--input-format line|ndjson]
-  [--key-field <field>]
-  [--key-sep <sep>]
-  [--batch-size <n>]
-  [--batch-bytes <size>]
-  [--sync|--no-sync]
+  [-i line|ndjson] [--key-field <field>] [--key-sep <sep>]
+  [--batch-size <n>] [--batch-bytes <size>]
+  [--sync[=true|false]]
 ```
 
-Reads keys from stdin and deletes them in batches. Success writes no stdout.
+Reads keys from stdin and deletes them in batches. Absent keys are not an
+error. Writes no stdout.
 
-Behind the scenes: deletes are batched like import records. Missing keys are not
-an error.
+Flags:
+
+- `--batch-size`, `--batch-bytes`: as for
+  [import](import-apply.md#import).
+- `--sync`: sync each batch (default `false`). See
+  [durability](../cli.md#durability).
 
 ## exists
 
 ```text
 pbl exists <collection>
-  [--input-format line|ndjson]
-  [--key-field <field>]
-  [--key-sep <sep>]
+  [-i line|ndjson] [--key-field <field>] [--key-sep <sep>]
   [--invert]
-  [--missing skip|error]
 ```
 
-Filters stdin by key existence and emits original input records unchanged.
+Writes each input line whose key is stored, in input order. The line is
+written without its trailing CR and ends in LF.
 
 Flags:
 
-- `--invert`: emit missing records instead of existing records.
-- `--missing error`: fail on the first missing key instead of filtering it out.
+- `--invert`: write the lines whose keys are missing instead.
 
-Behind the scenes: `exists` is a membership test against the selected collection;
-it does not copy stored values into application memory.
+`exists` exits 0 even when nothing matches. For a check that fails on a missing
+key, see [strict membership](../cli.md#missing-keys).
 
 ## join
 
@@ -71,19 +86,24 @@ pbl join <collection> --on <field> --as <field>
   [--missing null|skip|error]
 ```
 
-Attaches stored JSON values to NDJSON input objects, preserving input order.
-`--on` names an input string field; dotted paths address nested fields. Repeat
-`--on` in the same order as import's `--key-field` flags to build compound keys.
-The one-byte `--key-sep` defaults to `:`; compound parts may not contain it.
+Reads NDJSON objects and attaches the stored JSON value for each one, in input
+order.
 
-`--as` names the top-level output field. An existing field with that name is
-replaced. Stored values must be valid JSON, including scalars and null. Numbers
-retain their precision, including integers larger than 2^53. Output is one JSON
-object per line; member order is not guaranteed.
+```sh
+printf '{"user_id":"u1"}\n' | pbl join users --on user_id --as user
+```
 
-Missing keys attach `null` by default. `--missing skip` omits those input records;
-`--missing error` fails at the first missing key, with exit 2 or exit 6 if output
-has already begun.
+Flags:
 
-Behind the scenes: each input object supplies a key for a point lookup, and the
-stored JSON bytes are attached without decoding their numbers to floating point.
+- `--on`: the input field that holds the key; a JSON string. Dotted paths
+  address nested fields. Repeat it in the same order as import's
+  `--key-field` flags for a compound key.
+- `--as`: the top-level output field for the stored value. An existing field
+  with that name is replaced.
+- `--key-sep`: separator between compound key parts (default `:`).
+- `--missing`: `null` (default) attaches `null`, `skip` drops the input object,
+  `error` stops. See [missing keys](../cli.md#missing-keys).
+
+Stored values must be valid JSON; any JSON value works, including scalars and
+`null`. Numbers keep their precision, including integers above 2^53. An input
+object without the `--on` field exits 4, even with `--missing skip`.

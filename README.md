@@ -1,31 +1,7 @@
 # pbl
 
 `pbl` is a local ordered key-value CLI backed by Pebble. It gives shell scripts a
-persistent lookup table, set, cache, or sorted index without running a server.
-
-```sh
-pbl --db ./data.pbl import users --format kv < users.tsv
-pbl --db ./data.pbl get users u1
-cat ids.txt | pbl --db ./data.pbl get-many users
-```
-
-Values are stored as bytes. Formats such as `kv`, `line`, `raw`, and `ndjson`
-are only import/export conventions at the CLI edge.
-
-## What It Is For
-
-Use `pbl` when a shell workflow needs local state between steps:
-
-- load IDs once, then filter future streams by membership;
-- keep a small lookup table for enrichment;
-- materialize a compacted stream into the latest value for each key;
-- scan compound keys in byte order by prefix or half-open range;
-- keep a local cache or artifact map by key.
-
-It is deliberately not a database shell. There is no SQL, daemon, network
-service, secondary index system, or query planner. The shape is closer to
-`sort`, `join`, `grep`, and `sqlite` habits: plain commands, stable exit codes,
-and stdout that can be piped to the next tool.
+persistent lookup table, set, cache or sorted index without running a server.
 
 ## Install
 
@@ -44,7 +20,7 @@ curl -fsSL https://raw.githubusercontent.com/jo-cube/pbl/main/scripts/install.sh
 Install a specific version:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/jo-cube/pbl/main/scripts/install.sh | VERSION=v0.1.0 sh
+curl -fsSL https://raw.githubusercontent.com/jo-cube/pbl/main/scripts/install.sh | VERSION=v0.9.0 sh
 ```
 
 Release archives are verified with SHA-256 checksums. Published platforms:
@@ -55,119 +31,92 @@ Release archives are verified with SHA-256 checksums. Published platforms:
 
 Other platforms can build from source with Go.
 
-## Quick Use
-
-Pick a database directory with `--db` or `PBL_DB`. If neither is set, `pbl` uses
-`.pbl` in the current directory.
+## Quickstart
 
 ```sh
-pbl --db ./local.pbl init
-export PBL_DB=./local.pbl
-pbl collections
-```
-
-Common jobs:
-
-```sh
-# Import tab-separated key/value rows.
-printf 'u2\tGrace\nu1\tAda\n' | pbl import names --format kv
-
-# Read one value.
+export PBL_DB=./demo.pbl
+printf 'u1\tAda\nu2\tGrace\n' | pbl import names -i kv
 pbl get names u1
-
-# Read many keys in input order.
-printf 'u2\nmissing\nu1\n' | pbl get-many names
-
-# Use a stored collection as a persistent set.
-cat blocked_ids.txt | pbl import blocked --format line --key-mode value
-cat incoming_ids.txt | pbl exists blocked
-
-# Join NDJSON events with stored JSON objects.
-cat users.ndjson | pbl import users --format ndjson --key-field id
-cat events.ndjson | pbl join users --on user_id --as user
 ```
-
-## Data Model
-
-One Pebble directory stores all collections. A collection is a named logical
-keyspace. Keys are ordered bytes; values are opaque bytes.
-
-The CLI formats are edge formats:
-
-- `kv`: one `key<TAB>value` record per line.
-- `line`: one line per record, often useful for persistent sets.
-- `raw`: one stdin payload stored under `--key`.
-- `ndjson`: one JSON object per line, keyed by one or more fields.
-- `frame`: binary-safe key/value records for lossless export and restore.
-
-NDJSON key fields must be strings. Compound key parts may not contain
-the one-byte `--key-sep`, which defaults to `:`. Text input records, raw values,
-and each key/value in `frame` or `kcat` records are limited to 64 MiB.
-
-Scans are ordered by raw key bytes, ascending by default. `--reverse` reads
-from the high end of the selected index. Range bounds are half-open:
 
 ```text
-start <= key < end
+Ada
 ```
 
-Stream commands preserve input order. Diagnostics go to stderr; stdout is data.
+Look up many keys in input order; missing keys are skipped:
 
-## Command Map
-
-Core operations:
+```sh
+printf 'u2\nnope\nu1\n' | pbl get-many names
+```
 
 ```text
-pbl init
-pbl put <collection> <key> <value>
-pbl get <collection> <key>
-pbl del <collection> <key>
-pbl drop <collection>
+Grace
+Ada
 ```
 
-Ordered reads:
+Keep only input keys that are not stored:
+
+```sh
+printf 'u1\nu3\n' | pbl exists names --invert
+```
 
 ```text
-pbl scan <collection> [--prefix <prefix>] [--start <start>] [--end <end>]
-  [--reverse] [--limit <n>] [--format kv|ndjson|raw|frame]
-pbl count <collection> [--prefix <prefix>] [--start <start>] [--end <end>]
+u3
 ```
 
-Streaming workflows:
+Scan the collection in key order:
+
+```sh
+pbl scan names
+```
 
 ```text
-pbl import <collection> --format kv|line|ndjson|raw
-pbl get-many <collection>
-pbl del-many <collection>
-pbl exists <collection>
-pbl join <collection> --on <field> --as <field>
-pbl apply <collection> --format kcat|frame
+u1	Ada
+u2	Grace
 ```
 
-Metadata:
+The [usage guide](docs/usage.md) has recipes for sets, joins, ordered keys and
+compacted streams.
 
-```text
-pbl collections
-pbl info
-pbl stats
-```
+## What it is for
+
+Use `pbl` when a shell workflow needs local state between steps:
+
+- load IDs once, then filter future streams by membership;
+- keep a small lookup table for enrichment;
+- materialize a compacted stream into the latest value for each key;
+- scan compound keys in byte order by prefix or half-open range;
+- keep a local cache or artifact map by key.
+
+It is deliberately not a database shell. There is no SQL, daemon, network
+service, secondary index or query planner. The shape is closer to `sort`,
+`join` and `grep`: plain commands, stable exit codes, and stdout that pipes to
+the next tool.
+
+## Data model
+
+- One directory holds every collection.
+- Keys are ordered bytes; values are opaque bytes.
+- Formats such as `kv`, `line` and `ndjson` exist only at the edges.
+- stdout is data; stderr is diagnostics.
+- One process opens a database at a time.
+
+The [CLI reference](docs/cli.md) holds the contracts:
+[formats](docs/cli.md#formats), [durability](docs/cli.md#durability) and
+[exit codes](docs/cli.md#exit-codes).
 
 ## Docs
 
-- [Usage guide](docs/usage.md): practical workflows with examples.
-- [CLI reference](docs/cli.md): global flags, formats, exit codes, and command
-  map.
-- [Command manual](docs/commands/README.md): per-command flags, parameters, and
-  behind-the-scenes behavior.
-- [Storage format](docs/storage-format.md): compatibility-sensitive physical key
-  layout.
-- [Development notes](docs/development.md): package shape, checks, and project
-  boundaries.
+- [Usage guide](docs/usage.md): workflows with examples.
+- [CLI reference](docs/cli.md): formats, names and limits, missing keys, exit
+  codes, durability and the command map.
+- [Command manuals](docs/commands/README.md): every command's flags and
+  examples.
+- [Storage format](docs/storage-format.md): the physical key layout of storage
+  format v1.
+- [Development](docs/development.md): build, test and check; for contributors.
+- [Performance notes](docs/performance-notes.md): engine design and
+  measurements; for contributors.
 
-## Development
-
-```sh
-make test
-go vet ./...
-go mod tidy -diff
-```
+Run `pbl --help` for commands by task and `pbl <command> --help` for a
+command's flags and examples.

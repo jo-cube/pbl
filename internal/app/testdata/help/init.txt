@@ -1,0 +1,20 @@
+Initialize the database directory and storage metadata.
+Use --if-not-exists to tolerate an initialized compatible database.
+
+stdin: none; stdout: none.
+See docs/commands/core.md#init.
+
+Usage:
+  pbl init [flags]
+
+Examples:
+  pbl --db ./data.pbl init
+  pbl init --if-not-exists
+
+Flags:
+  -h, --help            help for init
+      --if-not-exists   succeed if already initialized
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

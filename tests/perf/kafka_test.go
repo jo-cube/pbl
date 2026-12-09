@@ -30,7 +30,7 @@ func BenchmarkKafkaApply(b *testing.B) {
 				b.SetBytes(int64(len(data)))
 				b.ResetTimer()
 				for i := 0; i < b.N; i++ {
-					args := []string{"--db", filepath.Join(b.TempDir(), "db"), "apply", "events", "--format", "kcat"}
+					args := []string{"--db", filepath.Join(b.TempDir(), "db"), "apply", "events", "--input-format", "kcat"}
 					if variant == "bloom" {
 						args = append(args, "--bloom-filter", "--expected-key-count", fmt.Sprint(records/200))
 					}

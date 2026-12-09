@@ -1,4 +1,4 @@
-# Core Commands
+# Core commands
 
 ## init
 
@@ -6,93 +6,126 @@
 pbl init [--if-not-exists]
 ```
 
-Creates the Pebble directory if needed and writes pbl storage metadata. Success
-writes no stdout. Running `init` on an initialized database is an error.
+Creates the database directory if needed and writes pbl metadata, including
+the storage format version. Writes no stdout. On an initialized database,
+`init` exits 5 with `database is already initialized`.
 
 Flags:
 
-- `--if-not-exists`: return success if the database is already initialized and
-  compatible.
+- `--if-not-exists`: succeed if the database is already initialized.
 
-Behind the scenes: metadata records define the storage format version. pbl uses
-that version check before normal reads and writes.
+## checkpoint
+
+```text
+pbl checkpoint <dest>
+```
+
+Copies every collection and all metadata at one consistent point, including
+earlier unsynced writes. Reads no stdin and writes no stdout. There are no
+command flags; select the source with `-d` or `PBL_DB`.
+
+```sh
+pbl -d ./data.pbl checkpoint ./snapshot.pbl
+pbl -d ./snapshot.pbl info
+```
+
+| Condition | Exit |
+| --- | --- |
+| `<dest>` exists, equals the source, or is inside it (after resolving symlinks and `..`) | 3, before the source opens |
+| The source is missing or busy | 5 |
+| The copy fails | 5; the partial destination is removed and existing parent directories are kept |
+
+The copy is an independent database: later writes to either one do not change
+the other. On the same filesystem, the copy shares disk blocks with the source
+through hard links. Copy or archive it before you treat it as a backup on other
+media. Keeping an old checkpoint can also keep disk space in use after the
+source changes.
 
 ## put
 
 ```text
-pbl put <collection> <key> <value> [--sync|--no-sync]
-pbl put <collection> <key> --stdin [--sync|--no-sync]
+pbl put <collection> <key> <value> [--sync[=true|false]]
+pbl put <collection> <key> --stdin [--sync[=true|false]]
 ```
 
-Stores or replaces one value. Without `--stdin`, `<value>` is the third
-argument. With `--stdin`, pbl reads all stdin bytes, including newlines, as the
-value.
+Stores or replaces one value. With `--stdin`, all of stdin, newlines included,
+is the value.
 
 Flags:
 
-- `--stdin`: read the value from stdin instead of argv.
-- `--sync`: fsync before returning.
-- `--no-sync`: skip fsync for faster writes with weaker crash durability.
-
-Behind the scenes: `put` initializes the database if needed and writes collection
-metadata before storing the key.
+- `--stdin`: read the value from stdin instead of the third argument.
+- `--sync`: sync the data commit before returning (default `true`). See
+  [durability](../cli.md#durability).
 
 ## get
 
 ```text
 pbl get <collection> <key>
-  [--format raw|kv|ndjson]
-  [--with-key]
+  [-o line|raw|kv|ndjson|keyed-ndjson]
   [--missing error|skip|null]
-  [--no-newline]
 ```
 
-Reads one value. Default output is raw value bytes plus a newline.
+Reads one value. The default `line` output is the value plus LF.
 
 Flags:
 
-- `--format`: choose raw value, `key<TAB>value`, or NDJSON output.
-- `--with-key`: wrap NDJSON output with `_key` and `_value`; requires NDJSON
-  format. KV output always includes the key.
-- `--missing`: choose whether missing keys exit 2, emit nothing, or emit null.
-- `--no-newline`: suppress the added newline for raw output.
-
-Point keys must be non-empty.
-
-Behind the scenes: read commands require the database directory to exist. Missing
-null output is shaped to the selected format.
+- `-o`: output format (default `line`). See
+  [output formats](../cli.md#output-formats).
+- `--missing`: `error` (default) exits 2, `skip` writes nothing, `null` writes a
+  placeholder. See [missing keys](../cli.md#missing-keys).
 
 ## del
 
 ```text
-pbl del <collection> <key> [--fail-missing] [--sync|--no-sync]
+pbl del <collection> <key> [--missing skip|error] [--sync[=true|false]]
 ```
 
-Deletes one key. Missing keys are success by default so deletes are idempotent in
-scripts.
+Deletes one key. An absent key is success by default, so repeated deletes are
+safe in scripts.
 
 Flags:
 
-- `--fail-missing`: exit 2 if the key is absent.
-- `--sync`: fsync before returning.
-- `--no-sync`: skip fsync for faster writes with weaker crash durability.
-
-Behind the scenes: `--fail-missing` checks existence before deleting. Without it,
-Pebble deletion is used directly.
+- `--missing`: `skip` (default) succeeds if the key is absent; `error` exits 2.
+- `--sync`: sync the data commit before returning (default `true`). See
+  [durability](../cli.md#durability).
 
 ## drop
 
 ```text
-pbl drop <collection> [--sync|--no-sync]
+pbl drop <collection> [--sync[=true|false]]
 ```
 
-Deletes every record and the collection metadata. Success writes no stdout.
-An absent collection is success, so repeated drops are idempotent. The database
-must exist. A later put, import, or apply can recreate the collection.
+Deletes every record and the collection's metadata in one atomic step. Writes
+no stdout. An absent collection is success. The database must exist, and other
+collections are untouched. A later `put`, `import` or `apply` recreates the
+collection empty.
 
-The operation syncs by default. `--no-sync` skips fsync.
+Flags:
 
-Behind the scenes: a single Pebble batch deletes the collection key range and
-its metadata atomically. No per-key scan or delete list is needed. Other
-collections and database metadata are preserved. Pebble compaction reclaims disk
-space later; drop does not force a compaction.
+- `--sync`: sync the data commit before returning (default `true`). See
+  [durability](../cli.md#durability).
+
+`drop` does not free disk space at once. Run `pbl compact <collection>` to
+reclaim it.
+
+## compact
+
+```text
+pbl compact <collection>
+```
+
+Rewrites the collection's stored data to reclaim space after mass deletes or a
+drop, and waits until done. Reads no stdin and writes no stdout. There are no
+command flags; select the database with `-d` or `PBL_DB`.
+
+```sh
+pbl del-many users < stale-ids.txt
+pbl compact users
+```
+
+- An absent or dropped collection succeeds and is not recreated.
+- Other collections' data and all metadata are preserved.
+- An invalid collection name exits 3. A missing or busy database, or a failed
+  compaction, exits 5.
+- Compaction needs temporary free disk space and holds the database until it
+  finishes. How much space it frees depends on the data.

@@ -1,0 +1,19 @@
+List logical collection names from database metadata.
+
+stdin: none; stdout: names plus LF, or ndjson objects with a name field.
+See docs/commands/metadata.md#collections.
+
+Usage:
+  pbl collections [flags]
+
+Examples:
+  pbl collections
+  pbl collections -o ndjson
+
+Flags:
+  -h, --help                   help for collections
+  -o, --output-format string   line|ndjson output (default "line")
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

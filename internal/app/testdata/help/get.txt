@@ -1,0 +1,21 @@
+Read one value; missing keys exit 2 by default.
+Line output adds LF; raw output adds no bytes.
+
+stdin: none; stdout: value in --output-format.
+See docs/commands/core.md#get.
+
+Usage:
+  pbl get <collection> <key> [flags]
+
+Examples:
+  pbl get names u1
+  pbl get names u1 -o raw > name.txt
+
+Flags:
+  -h, --help                   help for get
+      --missing string         error|skip|null; raw: no null (default "error")
+  -o, --output-format string   line|raw|kv|ndjson|keyed-ndjson (default "line")
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

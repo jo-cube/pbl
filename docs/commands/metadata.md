@@ -1,38 +1,52 @@
-# Metadata Commands
+# Metadata commands
+
+`info` and `stats` write `text` for people by default; its fields may change.
+Use `-o ndjson` in scripts.
 
 ## collections
 
 ```text
-pbl collections [--format line|ndjson]
+pbl collections [-o line|ndjson]
 ```
 
-Lists collection names.
-
-Behind the scenes: collection listing comes from metadata, not by scanning data
-keys.
+Lists collection names in byte order from pbl metadata. `line` (the default)
+writes each name and LF; `ndjson` writes `{"name":"<name>"}` and LF.
 
 ## info
 
 ```text
-pbl info [--format text|ndjson]
+pbl info [-o text|ndjson]
 ```
 
-Shows pbl database metadata: path, storage format version, collection count, and
-creation time when present.
+Shows the database path, storage format version, collection count and creation
+time.
 
-NDJSON fields are `path`, `storage_format_version`, `collection_count`, and
-`created_at`.
+```text
+$ pbl info
+path: ./demo.pbl
+storage_format_version: 1
+collections: 1
+created_at: 2026-01-02T03:04:05.123456Z
 
-Behind the scenes: this reads pbl metadata records from the Pebble directory.
+$ pbl info -o ndjson
+{"path":"./demo.pbl","storage_format_version":1,"collection_count":1,"created_at":"2026-01-02T03:04:05.123456Z"}
+```
+
+The text field `collections` is `collection_count` in NDJSON.
 
 ## stats
 
 ```text
-pbl stats [--format text|ndjson] [--raw]
+pbl stats [-o text|ndjson] [--raw]
 ```
 
-Shows storage metrics. NDJSON uses `path` and `disk_used`. `--raw` appends
-Pebble's raw metric dump to text output or includes it as the NDJSON `raw` field.
+Shows the database path and `disk_used`, the bytes the database uses on disk.
 
-Behind the scenes: the small text fields are pbl-owned. Raw Pebble metrics are
-useful for debugging but may change with Pebble releases.
+```text
+$ pbl stats
+path: ./demo.pbl
+disk_used: 2651
+```
+
+`--raw` adds Pebble's own metrics: appended to text output, or as the `raw`
+field in NDJSON. Their content follows the Pebble version and may change.

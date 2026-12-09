@@ -1,0 +1,33 @@
+Import records; replace duplicate keys by default.
+Use --duplicates keep to preserve values, or --duplicates error to reject them.
+Bulk writes are batched; add --sync to sync data commits.
+
+stdin: kv, line, ndjson, raw, or frame records; stdout: none.
+With --emit-new, stdout contains new records.
+See docs/commands/import-apply.md#import.
+
+Usage:
+  pbl import <collection> --input-format <format> [flags]
+
+Examples:
+  printf 'u1\tAda\nu2\tGrace\n' | pbl import names -i kv
+  printf 'blocked-id\n' | pbl import blocked -i line --key-mode value
+  printf '{"id":"u1"}\n' | pbl import users -i ndjson --key-field id
+  pbl import seen -i line --duplicates keep --emit-new < feed > new.txt
+
+Flags:
+      --batch-bytes string      (not raw) approx bytes per batch (default "4MB")
+      --batch-size int          (not raw) max records per batch (default 1000)
+      --duplicates string       replace|keep|error (default "replace")
+      --emit-new                write new-key records to stdout
+  -h, --help                    help for import
+  -i, --input-format string     (required) kv|line|ndjson|raw|frame input
+      --key string              (raw) required key
+      --key-field stringArray   (ndjson) required string field; repeatable
+      --key-mode string         (line) value|line-number (default "value")
+      --key-sep string          (ndjson) compound key separator (default ":")
+      --sync                    sync each batch (default false)
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

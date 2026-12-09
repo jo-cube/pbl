@@ -1,0 +1,19 @@
+Atomically delete a collection's records and metadata; sync by default.
+An absent collection succeeds. The database must exist.
+
+stdin: none; stdout: none.
+See docs/commands/core.md#drop.
+
+Usage:
+  pbl drop <collection> [flags]
+
+Examples:
+  pbl drop scratch
+
+Flags:
+  -h, --help   help for drop
+      --sync   sync each write; --sync=false disables (default true)
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

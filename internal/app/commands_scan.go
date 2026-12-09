@@ -12,30 +12,35 @@ func (c *cli) scanCommand() *cobra.Command {
 	var selection selectionOptions
 	var opts scanOptions
 	cmd := &cobra.Command{
-		Use:   "scan <collection>",
-		Short: "Scan collection records in key order",
-		Long: `Emit records ordered by raw key bytes, optionally in reverse.
+		GroupID: "reads",
+		Use:     "scan <collection>",
+		Short:   "Scan collection records in key order",
+		Long: `Emit records in key-byte order; use --reverse for descending order.
+--prefix and the half-open range [--start, --end) select their intersection.
+Use -o frame for lossless export.
 
---prefix, --start (inclusive), and --end (exclusive) select their intersection.
-Omitted range bounds are open. --limit stops after that many matching records.
-Default output is key<TAB>value; --format frame provides lossless export.`,
+stdin: none; stdout: records in --output-format (kv by default).
+See docs/commands/ordered-reads.md#scan.`,
+		Example: `  pbl scan names --prefix u
+  pbl scan names --reverse --limit 1 -o keys
+  pbl scan names -o frame > names.frame`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateScanOptions(opts); err != nil {
+			if err := validateScanOptions(cmd, opts); err != nil {
 				return err
 			}
 			scanOpts, err := selection.scanOptions(cmd)
 			if err != nil {
 				return err
 			}
-			scanOpts.Limit, scanOpts.Reverse, scanOpts.KeysOnly = opts.limit, opts.reverse, opts.keysOnly
-			s, err := c.openExisting()
+			scanOpts.Limit, scanOpts.Reverse, scanOpts.KeysOnly = opts.limit, opts.reverse, opts.format == "keys"
+			s, err := c.openReadOnly()
 			if err != nil {
 				return err
 			}
 			defer c.closeStore(s)
 			return storageWrap(s.Scan(args[0], scanOpts, func(r store.Record) error {
-				return c.writeScanRecord(r.Key, r.Value, opts)
+				return c.writeRecord(r.Key, r.Value, opts.format)
 			}))
 		},
 	}
@@ -47,12 +52,16 @@ Default output is key<TAB>value; --format frame provides lossless export.`,
 func (c *cli) countCommand() *cobra.Command {
 	var selection selectionOptions
 	cmd := &cobra.Command{
-		Use:   "count <collection>",
-		Short: "Count keys in a collection or selection",
-		Long: `Print the exact number of matching keys, followed by a newline.
+		GroupID: "reads",
+		Use:     "count <collection>",
+		Short:   "Count keys in a collection or selection",
+		Long: `Count matching keys exactly; an empty or absent collection counts as zero.
+Uses the same --prefix and half-open [--start, --end) selection as scan.
 
-Uses the same --prefix, --start, and --end selection as scan. Visits matching
-keys without fetching values; an empty or absent collection counts as zero.`,
+stdin: none; stdout: decimal count plus LF.
+See docs/commands/ordered-reads.md#count.`,
+		Example: `  pbl count names
+  pbl count names --start u1 --end u3`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			opts, err := selection.scanOptions(cmd)
@@ -60,7 +69,7 @@ keys without fetching values; an empty or absent collection counts as zero.`,
 				return err
 			}
 			opts.KeysOnly = true
-			s, err := c.openExisting()
+			s, err := c.openReadOnly()
 			if err != nil {
 				return err
 			}
@@ -80,18 +89,21 @@ keys without fetching values; an empty or absent collection counts as zero.`,
 func (c *cli) collectionsCommand() *cobra.Command {
 	var format string
 	cmd := &cobra.Command{
-		Use:   "collections",
-		Short: "List collections",
-		Long: `List logical collections in the database.
+		GroupID: "database",
+		Use:     "collections",
+		Short:   "List collections",
+		Long: `List logical collection names from database metadata.
 
-Collection names come from metadata written by pbl, not from scanning physical
-Pebble keys.`,
+stdin: none; stdout: names plus LF, or ndjson objects with a name field.
+See docs/commands/metadata.md#collections.`,
+		Example: `  pbl collections
+  pbl collections -o ndjson`,
 		Args: exactArgs(0),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateOneOf("format", format, "line", "ndjson"); err != nil {
+			if err := validateFormat(cmd, "output-format", format, "line", "ndjson"); err != nil {
 				return err
 			}
-			s, err := c.openExisting()
+			s, err := c.openReadOnly()
 			if err != nil {
 				return err
 			}
@@ -118,24 +130,28 @@ Pebble keys.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&format, "format", "line", "line|ndjson output")
+	cmd.Flags().StringVarP(&format, "output-format", "o", "line", "line|ndjson output")
 	return cmd
 }
 
 func (c *cli) infoCommand() *cobra.Command {
 	var format string
 	cmd := &cobra.Command{
-		Use:   "info",
-		Short: "Show database information",
-		Long: `Show pbl metadata for the database directory.
+		GroupID: "database",
+		Use:     "info",
+		Short:   "Show database information",
+		Long: `Show database path, storage format version, collection count, and creation time.
 
-The collection count comes from collection metadata, not by scanning data keys.`,
+stdin: none; stdout: metadata as text or one ndjson object.
+See docs/commands/metadata.md#info.`,
+		Example: `  pbl info
+  pbl info -o ndjson`,
 		Args: exactArgs(0),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateOneOf("format", format, "text", "ndjson"); err != nil {
+			if err := validateFormat(cmd, "output-format", format, "text", "ndjson"); err != nil {
 				return err
 			}
-			s, err := c.openExisting()
+			s, err := c.openReadOnly()
 			if err != nil {
 				return err
 			}
@@ -158,7 +174,7 @@ The collection count comes from collection metadata, not by scanning data keys.`
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&format, "format", "text", "text|ndjson output")
+	cmd.Flags().StringVarP(&format, "output-format", "o", "text", "text|ndjson output")
 	return cmd
 }
 
@@ -166,18 +182,22 @@ func (c *cli) statsCommand() *cobra.Command {
 	var format string
 	var raw bool
 	cmd := &cobra.Command{
-		Use:   "stats",
-		Short: "Show storage metrics",
-		Long: `Show Pebble storage metrics for the database directory.
+		GroupID: "database",
+		Use:     "stats",
+		Short:   "Show storage metrics",
+		Long: `Show disk usage for the database directory.
+--raw includes Pebble's own metrics dump; its format may change.
 
-The default output is stable and small. --raw includes Pebble's raw metrics dump
-for debugging and may change with Pebble releases.`,
+stdin: none; stdout: storage metrics as text or one ndjson object.
+See docs/commands/metadata.md#stats.`,
+		Example: `  pbl stats
+  pbl stats --raw`,
 		Args: exactArgs(0),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateOneOf("format", format, "text", "ndjson"); err != nil {
+			if err := validateFormat(cmd, "output-format", format, "text", "ndjson"); err != nil {
 				return err
 			}
-			s, err := c.openExisting()
+			s, err := c.openReadOnly()
 			if err != nil {
 				return err
 			}
@@ -200,7 +220,7 @@ for debugging and may change with Pebble releases.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&format, "format", "text", "text|ndjson output")
+	cmd.Flags().StringVarP(&format, "output-format", "o", "text", "text|ndjson output")
 	cmd.Flags().BoolVar(&raw, "raw", false, "include raw Pebble metrics")
 	return cmd
 }

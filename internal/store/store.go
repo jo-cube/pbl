@@ -2,6 +2,7 @@ package store
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/cockroachdb/pebble/v2"
 	"github.com/cockroachdb/pebble/v2/bloom"
+	"github.com/cockroachdb/pebble/v2/vfs"
 	"github.com/jo-cube/pbl/internal/keyenc"
 )
 
@@ -21,6 +23,7 @@ const FormatVersion = 1
 
 var (
 	ErrNotFound           = errors.New("not found")
+	ErrBusy               = errors.New("database is busy")
 	ErrAlreadyInitialized = errors.New("database is already initialized")
 	ErrUninitialized      = errors.New("database is not initialized")
 	ErrUnmarkedDatabase   = errors.New("non-empty Pebble database is not a pbl database")
@@ -66,31 +69,49 @@ type Stats struct {
 }
 
 type Store struct {
-	path string
-	db   *pebble.DB
+	path  string
+	db    *pebble.DB
+	noWAL bool
+}
+
+type OpenOptions struct {
+	ReadOnly bool
+	// DisableWAL makes writes durable only through Flush; Close discards unflushed data.
+	DisableWAL bool
 }
 
 func Open(path string) (*Store, error) {
-	return open(path, false)
+	return OpenWith(path, OpenOptions{})
+}
+
+func OpenWith(path string, opts OpenOptions) (*Store, error) {
+	return open(path, false, opts)
 }
 
 func OpenExisting(path string) (*Store, error) {
+	return OpenExistingWith(path, OpenOptions{})
+}
+
+func OpenExistingWith(path string, opts OpenOptions) (*Store, error) {
 	entries, err := os.ReadDir(path)
 	if err != nil {
 		return nil, err
 	}
 	for _, entry := range entries {
 		if entry.Name() == "CURRENT" || strings.HasPrefix(entry.Name(), "MANIFEST-") {
-			return open(path, true)
+			return open(path, true, opts)
 		}
 	}
 	return nil, fmt.Errorf("%w: %s", pebble.ErrDBDoesNotExist, path)
 }
 
-func open(path string, mustExist bool) (_ *Store, err error) {
+func open(path string, mustExist bool, o OpenOptions) (_ *Store, err error) {
 	opts := &pebble.Options{
+		FS:               lockFS{vfs.Default},
 		Logger:           discardLogger{},
 		ErrorIfNotExists: mustExist,
+		ReadOnly:         o.ReadOnly,
+		DisableWAL:       o.DisableWAL,
 		// Reduce flush frequency while keeping Pebble's small initial allocation.
 		MemTableSize: 16 << 20,
 	}
@@ -105,7 +126,7 @@ func open(path string, mustExist bool) (_ *Store, err error) {
 			err = errors.Join(err, db.Close())
 		}
 	}()
-	s := &Store{path: path, db: db}
+	s := &Store{path: path, db: db, noWAL: o.DisableWAL}
 	present, err := s.checkMetadata()
 	if err != nil {
 		return nil, err
@@ -137,10 +158,23 @@ func (s *Store) Close() error {
 	return s.db.Close()
 }
 
-// FlushBulk bounds WAL replay on the next CLI invocation after a large bulk write.
+// FlushBulk makes committed writes durable when the WAL is disabled. With the
+// WAL, it bounds replay on the next CLI invocation after a large bulk write.
 func (s *Store) FlushBulk() error {
-	if s.db.Metrics().WAL.Size <= 4<<20 {
+	if !s.noWAL && s.db.Metrics().WAL.Size <= 4<<20 {
 		return nil
+	}
+	return s.db.Flush()
+}
+
+// commitMetadata makes metadata durable before any data that depends on it:
+// a synced commit with the WAL, a flush without it.
+func (s *Store) commitMetadata(b *pebble.Batch) error {
+	if !s.noWAL {
+		return b.Commit(pebble.Sync)
+	}
+	if err := b.Commit(pebble.NoSync); err != nil {
+		return err
 	}
 	return s.db.Flush()
 }
@@ -157,7 +191,7 @@ func (s *Store) Init() (err error) {
 		if err := b.Set(keyenc.MetadataKey("created-at"), []byte(now), nil); err != nil {
 			return err
 		}
-		return b.Commit(pebble.Sync)
+		return s.commitMetadata(b)
 	}
 	if err != nil {
 		return err
@@ -169,7 +203,7 @@ func (s *Store) Init() (err error) {
 	return ErrAlreadyInitialized
 }
 
-func (s *Store) EnsureCollection(collection string) error {
+func (s *Store) EnsureCollection(collection string) (err error) {
 	if err := ValidateCollection(collection); err != nil {
 		return err
 	}
@@ -192,7 +226,12 @@ func (s *Store) EnsureCollection(collection string) error {
 	if err != nil {
 		return err
 	}
-	return s.db.Set(key, value, pebble.Sync)
+	b := s.db.NewBatch()
+	defer func() { err = errors.Join(err, b.Close()) }()
+	if err := b.Set(key, value, nil); err != nil {
+		return err
+	}
+	return s.commitMetadata(b)
 }
 
 func (s *Store) ListCollections() (out []string, err error) {
@@ -309,6 +348,14 @@ func (s *Store) Drop(collection string, opts WriteOptions) (err error) {
 		return err
 	}
 	return b.Commit(pebbleWriteOptions(opts))
+}
+
+func (s *Store) Compact(collection string) error {
+	if err := ValidateCollection(collection); err != nil {
+		return err
+	}
+	lower, upper := keyenc.CollectionBounds(collection)
+	return s.db.Compact(context.Background(), lower, upper, false)
 }
 
 func (s *Store) Scan(collection string, opts ScanOptions, fn func(Record) error) (err error) {

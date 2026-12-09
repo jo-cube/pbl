@@ -1,0 +1,23 @@
+Filter records by key existence in input order; --invert selects missing keys.
+Output lines end in LF. No matches still exit 0.
+
+stdin: line keys or ndjson objects; stdout: selected input records plus LF.
+See docs/commands/streams.md#exists.
+
+Usage:
+  pbl exists <collection> [flags]
+
+Examples:
+  printf 'u1\nmissing\n' | pbl exists names
+  printf 'u1\nmissing\n' | pbl exists names --invert
+
+Flags:
+  -h, --help                    help for exists
+  -i, --input-format string     line|ndjson input (default "line")
+      --invert                  emit records whose keys are missing
+      --key-field stringArray   (ndjson) required string field; repeatable
+      --key-sep string          (ndjson) compound key separator (default ":")
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

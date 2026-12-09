@@ -1,0 +1,28 @@
+Emit records in key-byte order; use --reverse for descending order.
+--prefix and the half-open range [--start, --end) select their intersection.
+Use -o frame for lossless export.
+
+stdin: none; stdout: records in --output-format (kv by default).
+See docs/commands/ordered-reads.md#scan.
+
+Usage:
+  pbl scan <collection> [flags]
+
+Examples:
+  pbl scan names --prefix u
+  pbl scan names --reverse --limit 1 -o keys
+  pbl scan names -o frame > names.frame
+
+Flags:
+      --end string             exclusive key bound; omitted means no upper bound
+  -h, --help                   help for scan
+      --limit int              max records; 0 means all
+  -o, --output-format string   kv|line|keys|raw|ndjson|keyed-ndjson|
+                               frame (default "kv")
+      --prefix string          key prefix filter
+      --reverse                scan in descending key order
+      --start string           inclusive key bound; omitted means no lower bound
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

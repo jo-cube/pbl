@@ -1,0 +1,25 @@
+Attach stored JSON values to input objects in input order.
+Repeat --on for compound keys; --as names the output field.
+Missing keys attach null by default. Stored values must be valid JSON.
+
+stdin: ndjson objects; stdout: enriched ndjson objects.
+See docs/commands/streams.md#join.
+
+Usage:
+  pbl join <collection> --on <field> --as <field> [flags]
+
+Examples:
+  printf '{"user_id":"u1"}\n' | pbl join users --on user_id --as user
+  printf '{"user_id":"u9"}\n' | pbl join users --on user_id --as user \
+      --missing skip
+
+Flags:
+      --as string        (required) output field for stored JSON value
+  -h, --help             help for join
+      --key-sep string   compound key separator (default ":")
+      --missing string   null|skip|error for missing keys (default "null")
+      --on stringArray   (required) string key field; repeat for compound keys
+
+Global Flags:
+  -d, --db string   database directory; overrides PBL_DB (default ".pbl")
+      --quiet       suppress diagnostics on stderr

@@ -9,9 +9,12 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func addSyncFlags(cmd *cobra.Command, opts *syncOptions) {
-	cmd.Flags().BoolVar(&opts.sync, "sync", false, "fsync each commit")
-	cmd.Flags().BoolVar(&opts.noSync, "no-sync", false, "skip fsync")
+func addSyncFlag(cmd *cobra.Command, sync *bool, def bool) {
+	usage := "sync each batch (default false)"
+	if def {
+		usage = "sync each write; --sync=false disables"
+	}
+	cmd.Flags().BoolVar(sync, "sync", def, usage)
 }
 
 func addSelectionFlags(cmd *cobra.Command, opts *selectionOptions) {
@@ -35,12 +38,9 @@ func (o selectionOptions) scanOptions(cmd *cobra.Command) (store.ScanOptions, er
 }
 
 func addScanFlags(cmd *cobra.Command, opts *scanOptions) {
-	cmd.Flags().StringVar(&opts.format, "format", "kv", "kv|ndjson|raw|frame output")
+	cmd.Flags().StringVarP(&opts.format, "output-format", "o", "kv", "kv|line|keys|raw|ndjson|keyed-ndjson|\nframe")
 	cmd.Flags().Int64Var(&opts.limit, "limit", 0, "max records; 0 means all")
 	cmd.Flags().BoolVar(&opts.reverse, "reverse", false, "scan in descending key order")
-	cmd.Flags().BoolVar(&opts.keysOnly, "keys-only", false, "emit keys only, one per line")
-	cmd.Flags().BoolVar(&opts.valuesOnly, "values-only", false, "emit values only, one per line")
-	cmd.Flags().BoolVar(&opts.withKey, "with-key", false, "include key wrapper in ndjson output")
 }
 
 func exactArgs(n int) cobra.PositionalArgs {
@@ -89,19 +89,9 @@ func validateOneOf(name, value string, allowed ...string) error {
 	return usagef("unknown %s %q", name, value)
 }
 
-func validateOutputFormat(format string, withKey bool, allowed ...string) error {
-	if err := validateOneOf("format", format, allowed...); err != nil {
-		return err
-	}
-	if withKey && format != "ndjson" {
-		return usagef("--with-key requires ndjson format")
-	}
-	return nil
-}
-
-func validateSync(opts syncOptions) error {
-	if opts.sync && opts.noSync {
-		return usagef("--sync and --no-sync cannot both be set")
+func validateMissingOutput(cmd *cobra.Command, missing, format string) error {
+	if missing == "null" && format == "raw" {
+		return usagef("%s: --missing null requires --output-format line, kv, ndjson or keyed-ndjson", cmd.Name())
 	}
 	return nil
 }
@@ -120,20 +110,11 @@ func validateLimit(n int64) error {
 	return nil
 }
 
-func validateScanOptions(opts scanOptions) error {
-	if err := validateOutputFormat(opts.format, opts.withKey, "kv", "ndjson", "raw", "frame"); err != nil {
+func validateScanOptions(cmd *cobra.Command, opts scanOptions) error {
+	if err := validateFormat(cmd, "output-format", opts.format, "kv", "line", "keys", "raw", "ndjson", "keyed-ndjson", "frame"); err != nil {
 		return err
 	}
-	if err := validateLimit(opts.limit); err != nil {
-		return err
-	}
-	if opts.keysOnly && opts.valuesOnly {
-		return usagef("--keys-only and --values-only cannot both be set")
-	}
-	if (opts.keysOnly || opts.valuesOnly) && opts.format != "kv" {
-		return usagef("--keys-only and --values-only require kv format")
-	}
-	return nil
+	return validateLimit(opts.limit)
 }
 
 func validateNDJSONKeyFields(format string, fields []string, sep string) error {
@@ -147,16 +128,6 @@ func validateNDJSONKeyFields(format string, fields []string, sep string) error {
 		return usagef("compound ndjson keys require a one-byte --key-sep")
 	}
 	return nil
-}
-
-func writeSync(opts syncOptions, def bool) bool {
-	if opts.sync {
-		return true
-	}
-	if opts.noSync {
-		return false
-	}
-	return def
 }
 
 func parseSize(s string) (int, error) {
@@ -198,4 +169,26 @@ func parseCount(s string) (uint64, error) {
 		return 0, fmt.Errorf("invalid count")
 	}
 	return n * mult, nil
+}
+
+func validateFormat(cmd *cobra.Command, flag, value string, allowed ...string) error {
+	for _, choice := range allowed {
+		if value == choice {
+			return nil
+		}
+	}
+	choices := strings.Join(allowed[:len(allowed)-1], ", ") + " or " + allowed[len(allowed)-1]
+	return usagef("%s: invalid --%s %q; choose %s", cmd.Name(), flag, value, choices)
+}
+
+func requireInputFormat(cmd *cobra.Command, format, required string, flags ...string) error {
+	if format == required {
+		return nil
+	}
+	for _, flag := range flags {
+		if cmd.Flags().Changed(flag) {
+			return usagef("%s: --%s requires --input-format %s", cmd.Name(), flag, required)
+		}
+	}
+	return nil
 }
