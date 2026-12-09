@@ -13,9 +13,14 @@ import (
 )
 
 func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	return runMain(args, stdin, stdout, stderr, false)
+}
+
+func runMain(args []string, stdin io.Reader, stdout, stderr io.Writer, disableLookupCache bool) int {
 	out := &countingWriter{w: stdout}
 	bufferedOut := bufio.NewWriterSize(out, 64*1024)
 	c := &cli{stdin: stdin, stdout: bufferedOut, stderr: stderr, dbPath: ".pbl"}
+	c.disableLookupCache = disableLookupCache
 	cmd := c.command()
 	cmd.SetArgs(args)
 	cmd.SetIn(stdin)
@@ -64,13 +69,14 @@ func (w *countingWriter) Write(p []byte) (int, error) {
 }
 
 type cli struct {
-	stdin       io.Reader
-	stdout      io.Writer
-	stderr      io.Writer
-	dbPath      string
-	quiet       bool
-	closeErr    error
-	onDataWrite func(store.WriteOptions)
+	stdin              io.Reader
+	stdout             io.Writer
+	stderr             io.Writer
+	dbPath             string
+	quiet              bool
+	closeErr           error
+	disableLookupCache bool
+	onDataWrite        func(store.WriteOptions)
 }
 
 type selectionOptions struct {

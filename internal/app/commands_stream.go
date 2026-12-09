@@ -47,8 +47,9 @@ See docs/commands/streams.md#get-many.`,
 				return err
 			}
 			defer c.closeStore(s)
+			cache := lookupCache{disabled: c.disableLookupCache}
 			return c.forInputRecords(inputFormat, fields, keySep, func(rec codec.Record) error {
-				value, err := s.Get(args[0], rec.Key)
+				value, err := cache.get(s, args[0], rec.Key)
 				if errors.Is(err, store.ErrNotFound) {
 					return c.handleMissing(missing, rec.Key, format)
 				}
@@ -179,8 +180,9 @@ See docs/commands/streams.md#exists.`,
 				return err
 			}
 			defer c.closeStore(s)
+			cache := lookupCache{disabled: c.disableLookupCache}
 			return c.forInputRecords(inputFormat, fields, keySep, func(rec codec.Record) error {
-				found, err := s.Has(args[0], rec.Key)
+				found, err := cache.has(s, args[0], rec.Key)
 				if err != nil {
 					return storageErr(err)
 				}
@@ -229,8 +231,9 @@ See docs/commands/streams.md#join.`,
 				return err
 			}
 			defer c.closeStore(s)
+			cache := lookupCache{disabled: c.disableLookupCache}
 			return c.forInputRecords("ndjson", fields, keySep, func(rec codec.Record) error {
-				value, err := s.Get(args[0], rec.Key)
+				value, err := cache.get(s, args[0], rec.Key)
 				if errors.Is(err, store.ErrNotFound) {
 					switch missing {
 					case "skip":

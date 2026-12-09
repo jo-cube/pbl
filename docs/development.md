@@ -223,8 +223,13 @@ memory, WAL, and compaction trade-offs. The existing-collection benchmark includ
 never-added deletes and 1%, 50%, and 100% historical-target mixtures. Historical
 keys may already have been deleted; the monotonic filter keeps passing them.
 
-Stream lookup caches, parallel parsing, custom JSON parsers, and additional
-Pebble tuning still need representative workload evidence.
+`get-many`, `exists`, and `join` retain owned keys and lookup results within each
+invocation, including absent keys; membership checks retain no values. A small
+fixed byte budget and entry limit bound retention, oversized entries bypass it,
+and admission stops when either limit is reached. An early bounded sample turns
+the cache off and releases its entries when too few lookups reuse results, so
+low-repeat streams pay only startup overhead. Parallel parsing, custom JSON
+parsers, and additional Pebble tuning still need representative workload evidence.
 
 ## Release Packaging
 
