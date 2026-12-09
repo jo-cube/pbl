@@ -67,10 +67,16 @@ func TestCLIBusyDatabase(t *testing.T) {
 			t.Errorf("%s out=%q stderr=%q code=%d", command, out, stderr, code)
 		}
 	}
+	out, readStderr, code := run(t, "db", "", "get", "users", "u1")
+	if out != "" || readStderr != want || code != 5 {
+		t.Errorf("get out=%q stderr=%q code=%d", out, readStderr, code)
+	}
 	c := &cli{dbPath: "db"}
-	_, err = c.openExisting()
-	var errno syscall.Errno
-	if !errors.As(err, &errno) || !(errors.Is(err, syscall.EAGAIN) || errors.Is(err, syscall.EACCES)) {
-		t.Fatalf("lock cause lost: %v", err)
+	for _, open := range []func() (*store.Store, error){c.openExisting, c.openReadOnly} {
+		_, err = open()
+		var errno syscall.Errno
+		if !errors.As(err, &errno) || !(errors.Is(err, syscall.EAGAIN) || errors.Is(err, syscall.EACCES)) {
+			t.Fatalf("lock cause lost: %v", err)
+		}
 	}
 }

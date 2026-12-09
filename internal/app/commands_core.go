@@ -110,7 +110,7 @@ See docs/commands/core.md#get.`,
 			if err := validateMissingOutput(cmd, missing, format); err != nil {
 				return err
 			}
-			s, err := c.openExisting()
+			s, err := c.openReadOnly()
 			if err != nil {
 				return err
 			}

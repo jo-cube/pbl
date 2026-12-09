@@ -232,6 +232,13 @@ the cache off and releases its entries when too few lookups reuse results, so
 low-repeat streams pay only startup overhead. Parallel parsing, custom JSON
 parsers, and additional Pebble tuning still need representative workload evidence.
 
+`get`, `get-many`, `exists`, `join`, `scan`, `count`, `collections`, `info`, and
+`stats` open Pebble read-only: database files stay unchanged, apart from the
+modification time of the empty `LOCK` file when Pebble takes the exclusive lock.
+Unflushed data from an earlier unsynced `put` or `del` is replayed in memory on
+every read until a write command flushes it. Space freed by `drop` is reclaimed
+during a subsequent write command's cleanup or compaction, rather than a read.
+
 ## Release Packaging
 
 GitHub Actions builds and publishes release artifacts:
@@ -255,5 +262,4 @@ Do not add these without a concrete product decision:
 - Stored collection to stored collection joins.
 - RocksDB file compatibility.
 - Shell completion or progress UI.
-- Read-only Pebble open mode.
 - Complex Pebble tuning.

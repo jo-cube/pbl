@@ -187,6 +187,10 @@ func (c *cli) openExisting() (*store.Store, error) {
 	return c.openExistingWith(store.OpenOptions{})
 }
 
+func (c *cli) openReadOnly() (*store.Store, error) {
+	return c.openExistingWith(store.OpenOptions{ReadOnly: true})
+}
+
 func (c *cli) openExistingWith(opts store.OpenOptions) (*store.Store, error) {
 	if _, err := os.Stat(c.dbPath); err != nil {
 		if os.IsNotExist(err) {

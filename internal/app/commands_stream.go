@@ -42,7 +42,7 @@ See docs/commands/streams.md#get-many.`,
 			if err := validateMissingOutput(cmd, missing, format); err != nil {
 				return err
 			}
-			s, err := c.openExisting()
+			s, err := c.openReadOnly()
 			if err != nil {
 				return err
 			}
@@ -173,7 +173,7 @@ See docs/commands/streams.md#exists.`,
 			if err := validateNDJSONKeyFields(inputFormat, fields, keySep); err != nil {
 				return err
 			}
-			s, err := c.openExisting()
+			s, err := c.openReadOnly()
 			if err != nil {
 				return err
 			}
@@ -224,7 +224,7 @@ See docs/commands/streams.md#join.`,
 			if err := validateNDJSONKeyFields("ndjson", fields, keySep); err != nil {
 				return err
 			}
-			s, err := c.openExisting()
+			s, err := c.openReadOnly()
 			if err != nil {
 				return err
 			}

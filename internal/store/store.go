@@ -74,6 +74,7 @@ type Store struct {
 }
 
 type OpenOptions struct {
+	ReadOnly bool
 	// DisableWAL makes writes durable only through Flush; Close discards unflushed data.
 	DisableWAL bool
 }
@@ -108,6 +109,7 @@ func open(path string, mustExist bool, o OpenOptions) (_ *Store, err error) {
 		FS:               lockFS{vfs.Default},
 		Logger:           discardLogger{},
 		ErrorIfNotExists: mustExist,
+		ReadOnly:         o.ReadOnly,
 		DisableWAL:       o.DisableWAL,
 		// Reduce flush frequency while keeping Pebble's small initial allocation.
 		MemTableSize: 16 << 20,

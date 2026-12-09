@@ -34,7 +34,7 @@ See docs/commands/ordered-reads.md#scan.`,
 				return err
 			}
 			scanOpts.Limit, scanOpts.Reverse, scanOpts.KeysOnly = opts.limit, opts.reverse, opts.format == "keys"
-			s, err := c.openExisting()
+			s, err := c.openReadOnly()
 			if err != nil {
 				return err
 			}
@@ -69,7 +69,7 @@ See docs/commands/ordered-reads.md#count.`,
 				return err
 			}
 			opts.KeysOnly = true
-			s, err := c.openExisting()
+			s, err := c.openReadOnly()
 			if err != nil {
 				return err
 			}
@@ -103,7 +103,7 @@ See docs/commands/metadata.md#collections.`,
 			if err := validateFormat(cmd, "output-format", format, "line", "ndjson"); err != nil {
 				return err
 			}
-			s, err := c.openExisting()
+			s, err := c.openReadOnly()
 			if err != nil {
 				return err
 			}
@@ -151,7 +151,7 @@ See docs/commands/metadata.md#info.`,
 			if err := validateFormat(cmd, "output-format", format, "text", "ndjson"); err != nil {
 				return err
 			}
-			s, err := c.openExisting()
+			s, err := c.openReadOnly()
 			if err != nil {
 				return err
 			}
@@ -197,7 +197,7 @@ See docs/commands/metadata.md#stats.`,
 			if err := validateFormat(cmd, "output-format", format, "text", "ndjson"); err != nil {
 				return err
 			}
-			s, err := c.openExisting()
+			s, err := c.openReadOnly()
 			if err != nil {
 				return err
 			}
