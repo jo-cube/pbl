@@ -172,7 +172,11 @@ Docs: docs/usage.md (workflows), docs/cli.md (reference),
 }
 
 func (c *cli) open() (*store.Store, error) {
-	s, err := store.Open(c.dbPath)
+	return c.openWith(store.OpenOptions{})
+}
+
+func (c *cli) openWith(opts store.OpenOptions) (*store.Store, error) {
+	s, err := store.OpenWith(c.dbPath, opts)
 	if err != nil {
 		return nil, c.openError(err)
 	}
@@ -180,13 +184,17 @@ func (c *cli) open() (*store.Store, error) {
 }
 
 func (c *cli) openExisting() (*store.Store, error) {
+	return c.openExistingWith(store.OpenOptions{})
+}
+
+func (c *cli) openExistingWith(opts store.OpenOptions) (*store.Store, error) {
 	if _, err := os.Stat(c.dbPath); err != nil {
 		if os.IsNotExist(err) {
 			return nil, storageErr(fmt.Errorf("database does not exist: %s", c.dbPath))
 		}
 		return nil, storageErr(err)
 	}
-	s, err := store.OpenExisting(c.dbPath)
+	s, err := store.OpenExistingWith(c.dbPath, opts)
 	if err != nil {
 		return nil, c.openError(err)
 	}
@@ -202,6 +210,29 @@ func (c *cli) openError(err error) error {
 		}
 	}
 	return storageErr(err)
+}
+
+// openBulk skips the WAL unless every data commit syncs; callers must end with finishBulk.
+func (c *cli) openBulk(sync, existing bool) (*store.Store, error) {
+	opts := store.OpenOptions{DisableWAL: !sync}
+	if existing {
+		return c.openExistingWith(opts)
+	}
+	return c.openWith(opts)
+}
+
+// finishBulk flushes on every exit path, so committed batches outlive the
+// process. A flush failure after another error keeps that error's exit code.
+func (c *cli) finishBulk(s *store.Store, err error) error {
+	flushErr := s.FlushBulk()
+	switch {
+	case flushErr == nil:
+		return err
+	case err == nil:
+		return storageErr(flushErr)
+	default:
+		return fmt.Errorf("%w; flushing: %v", err, flushErr)
+	}
 }
 
 func (c *cli) closeStore(s *store.Store) {

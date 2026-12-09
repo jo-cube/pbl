@@ -85,7 +85,7 @@ See docs/commands/streams.md#del-many.`,
 		Example: `  printf 'u1\nu2\n' | pbl del-many names
   printf '{"id":"u1"}\n' | pbl del-many names -i ndjson --key-field id`,
 		Args: collectionArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, args []string) (err error) {
 			if err := validateFormat(cmd, "input-format", inputFormat, "line", "ndjson"); err != nil {
 				return err
 			}
@@ -102,11 +102,12 @@ See docs/commands/streams.md#del-many.`,
 			if err != nil {
 				return usageErr(err)
 			}
-			s, err := c.openExisting()
+			s, err := c.openBulk(sync, true)
 			if err != nil {
 				return err
 			}
 			defer c.closeStore(s)
+			defer func() { err = c.finishBulk(s, err) }()
 			b := s.NewBatch()
 			var batches int64
 			defer func() { _ = b.Close() }()
@@ -134,10 +135,7 @@ See docs/commands/streams.md#del-many.`,
 			if err != nil {
 				return committedInputErr(err, batches)
 			}
-			if err := flush(); err != nil {
-				return err
-			}
-			return storageWrap(s.FlushBulk())
+			return flush()
 		},
 	}
 	cmd.Flags().StringVarP(&inputFormat, "input-format", "i", "line", "line|ndjson input")

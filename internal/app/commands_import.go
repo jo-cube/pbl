@@ -29,7 +29,7 @@ See docs/commands/import-apply.md#import.`,
   printf 'blocked-id\n' | pbl import blocked -i line --key-mode value
   printf '{"id":"u1","name":"Ada"}\n' | pbl import users -i ndjson --key-field id`,
 		Args: collectionArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, args []string) (err error) {
 			if format == "" {
 				return usagef("import: --input-format is required")
 			}
@@ -71,11 +71,12 @@ See docs/commands/import-apply.md#import.`,
 			if err != nil {
 				return usageErr(err)
 			}
-			s, err := c.open()
+			s, err := c.openBulk(sync, false)
 			if err != nil {
 				return err
 			}
 			defer c.closeStore(s)
+			defer func() { err = c.finishBulk(s, err) }()
 			collection := args[0]
 			if err := s.EnsureCollection(collection); err != nil {
 				return storageErr(err)
@@ -191,10 +192,7 @@ func (c *cli) importRecords(s *store.Store, collection, format, keyMode string, 
 	if err != nil {
 		return committedInputErr(err, batches)
 	}
-	if err := flush(); err != nil {
-		return err
-	}
-	return storageWrap(s.FlushBulk())
+	return flush()
 }
 
 func (c *cli) applyCommand() *cobra.Command {
@@ -246,7 +244,7 @@ See docs/commands/import-apply.md#apply.`,
 					return usageErr(err)
 				}
 			}
-			s, err := c.open()
+			s, err := c.openBulk(sync, false)
 			if err != nil {
 				return err
 			}
@@ -263,16 +261,18 @@ See docs/commands/import-apply.md#apply.`,
 					return storageErr(err)
 				}
 			}
+			start := time.Now()
 			result, err := c.applyRecords(s, collection, format, batchSize, batchBytes, store.WriteOptions{Sync: sync}, deleteFilter)
-			if err != nil {
+			if err := c.finishBulk(s, err); err != nil {
 				return err
 			}
+			elapsed := time.Since(start)
 			if stats && !c.quiet {
 				skipped := ""
 				if bloomFilter {
 					skipped = fmt.Sprintf(" deletes_skipped=%d", result.deletesSkipped)
 				}
-				if _, err := fmt.Fprintf(c.stderr, "pbl: applied records=%d puts=%d deletes=%d%s batches=%d bytes=%d duration=%s\n", result.records, result.puts, result.deletes, skipped, result.batches, result.bytes, result.elapsed.Round(time.Millisecond)); err != nil {
+				if _, err := fmt.Fprintf(c.stderr, "pbl: applied records=%d puts=%d deletes=%d%s batches=%d bytes=%d duration=%s\n", result.records, result.puts, result.deletes, skipped, result.batches, result.bytes, elapsed.Round(time.Millisecond)); err != nil {
 					return runtimeErr(err)
 				}
 			}
@@ -296,11 +296,9 @@ type applyStats struct {
 	deletesSkipped int64
 	batches        int64
 	bytes          int64
-	elapsed        time.Duration
 }
 
 func (c *cli) applyRecords(s *store.Store, collection, format string, batchSize, batchBytes int, writeOpts store.WriteOptions, deleteFilter *deleteBloom) (applyStats, error) {
-	start := time.Now()
 	var result applyStats
 	b := s.NewBatch()
 	defer func() { _ = b.Close() }()
@@ -355,12 +353,5 @@ func (c *cli) applyRecords(s *store.Store, collection, format string, batchSize,
 	if err != nil {
 		return result, committedInputErr(err, result.batches)
 	}
-	if err := flush(); err != nil {
-		return result, err
-	}
-	if err := s.FlushBulk(); err != nil {
-		return result, storageErr(err)
-	}
-	result.elapsed = time.Since(start)
-	return result, nil
+	return result, flush()
 }
