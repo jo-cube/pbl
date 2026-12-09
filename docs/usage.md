@@ -46,6 +46,24 @@ input, so rerun the command or use `--sync` (see
 [durability](cli.md#durability)). Database initialization and new-collection
 metadata are always durable before data.
 
+## Backups and snapshots
+
+Copy every collection and all metadata at one consistent point:
+
+```sh
+pbl --db ./work.pbl checkpoint ./snapshot.pbl
+pbl --db ./snapshot.pbl info
+```
+
+The source must exist and be free of other pbl processes. The destination must
+not exist and must be outside the source directory. Earlier unsynced writes
+are included. Later writes to either database do not change the other.
+Success writes nothing to stdout.
+
+On the same filesystem, hard links share disk blocks with the source. Copy or
+archive the checkpoint for a backup on other media; retaining a checkpoint can
+keep disk blocks in use after the source changes.
+
 ## Key/Value Table
 
 Import tab-separated rows:

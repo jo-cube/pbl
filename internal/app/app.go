@@ -77,6 +77,7 @@ type cli struct {
 	closeErr           error
 	disableLookupCache bool
 	onDataWrite        func(store.WriteOptions)
+	beforeCheckpoint   func()
 }
 
 type selectionOptions struct {
@@ -152,6 +153,7 @@ Docs: docs/usage.md (workflows), docs/cli.md (reference),
 	})
 	root.AddCommand(
 		c.initCommand(),
+		c.checkpointCommand(),
 		c.putCommand(),
 		c.getCommand(),
 		c.delCommand(),

@@ -20,6 +20,36 @@ Flags:
 Behind the scenes: metadata records define the storage format version. pbl uses
 that version check before normal reads and writes.
 
+## checkpoint
+
+```text
+pbl checkpoint <dest>
+```
+
+Copies every collection and all metadata at one consistent point, including
+earlier unsynced writes. Reads no stdin and writes no stdout. There are no
+command flags; select the source with the usual `--db` / `-d` or `PBL_DB`.
+
+The source must be an existing initialized database with no other process
+holding it open. The destination must not exist, equal the source, or lie inside
+it, after resolving symlinks and `..`. Destination argument errors exit 3 before
+the source is opened. Missing or busy sources and write failures exit 5; write
+failures remove the partial destination while preserving existing parents.
+
+```sh
+pbl --db ./data.pbl checkpoint ./snapshot.pbl
+```
+
+Open the checkpoint with `pbl --db ./snapshot.pbl info`, `scan`, or any other
+command. Later writes to either database do not change the other.
+
+Behind the scenes: the source opens read-write with WAL enabled, and Pebble
+flushes and syncs its WAL before checkpointing. Immutable tables use hard links
+where supported, with copying as a fallback; WAL and manifest files are copied.
+Hard links share disk blocks on the same filesystem, so copy or archive the
+checkpoint for a backup on other media. See
+[Backups and snapshots](../usage.md#backups-and-snapshots).
+
 ## put
 
 ```text

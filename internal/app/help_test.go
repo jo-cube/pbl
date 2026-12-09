@@ -24,7 +24,7 @@ func TestHelpUnknown(t *testing.T) {
 var updateHelp = flag.Bool("update", false, "rewrite help golden files")
 
 var helpCommands = []string{
-	"apply", "collections", "count", "del", "del-many", "drop", "exists", "get",
+	"apply", "checkpoint", "collections", "count", "del", "del-many", "drop", "exists", "get",
 	"get-many", "import", "info", "init", "join", "put", "scan", "stats",
 }
 

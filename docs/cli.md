@@ -43,6 +43,15 @@ One pbl process opens a database directory at a time, readers included.
 Concurrent opens fail with exit code 5. See [Pipelines on one database](usage.md#pipelines-on-one-database)
 for staging steps through a file and detecting pipeline failures.
 
+`checkpoint <dest>` copies the whole database at one consistent point, including
+earlier unsynced writes. It opens the existing source read-write and requires
+exclusive access. The destination must not exist or be inside the source,
+after resolving symlinks and `..`; these argument errors exit 3 before opening
+the source. Missing or busy sources and checkpoint write failures exit 5.
+A failed checkpoint removes its partial destination and preserves existing
+parent directories. Success exits 0 with no stdout. Open the copy with
+`pbl --db <dest> ...`; see [Backups and snapshots](usage.md#backups-and-snapshots).
+
 ## Exit Codes
 
 ```text
@@ -198,10 +207,11 @@ Collections and database:
 
 ```text
 pbl init
+pbl checkpoint <dest>
 pbl collections
 pbl drop <collection>
 pbl info
 pbl stats
 ```
 
-See [init and drop](commands/core.md) and [metadata commands](commands/metadata.md).
+See [init, checkpoint and drop](commands/core.md) and [metadata commands](commands/metadata.md).
