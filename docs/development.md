@@ -10,12 +10,13 @@ cmd/pbl                binary entrypoint
 internal/app           Cobra command tree, IO wiring, formatting, exit codes
 internal/app/commands_* command families
 internal/buildinfo     version hook
-internal/codec         raw, line, KV, and NDJSON edge codecs
+internal/codec         raw, line, KV, NDJSON, frame, and kcat edge codecs
 internal/keyenc        physical Pebble key encoding and bounds
 internal/store         Pebble-backed collection operations
 tests/cli              functional use-case tests
 tests/perf             opt-in volume and benchmark checks
 scripts/install.sh     checksum-verifying release installer
+scripts/ramdisk.sh     temporary RAM disk for builds and checks
 .github/workflows      CI and release packaging
 Makefile               local build, test, run, install shortcuts
 ```
@@ -102,7 +103,8 @@ workflows:
 Contract tests in `internal/app` and `internal/store` cover initialization and
 ownership, exit codes, output failures, duplicate policies, partial bulk writes,
 metadata, binary-safe frame restore, bounded scans in both directions, exact
-counts, and collection drop/recreate.
+counts, collection drop/recreate, read-only opens, checkpoint isolation,
+collection compaction, and emit-before-commit delivery.
 
 Help output is compared byte for byte with `internal/app/testdata/help/`.
 After an intentional help edit, refresh the root and command pages with:
@@ -190,33 +192,21 @@ go test ./internal/app -run '^$' -bench BenchmarkWriteJoin -benchmem -benchtime=
 The reader check covers 256 records per invocation at 32 B, 4 KiB, 64 KiB, and
 256 KiB payload sizes. The join-output check uses small and nested stored JSON.
 
-Measured on Apple M4, macOS arm64, Go 1.26.5 (2026-09-13), relative to `8ce55b0`.
-These are medians of three runs; CLI benchmarks use `-benchtime=5x` and focused
-benchmarks use the commands above. MB below means total allocated bytes divided
-by 1,000,000, not peak resident memory.
-
-| Workload | Before | After |
-| --- | ---: | ---: |
-| Kcat apply, 5,000 x 4 KiB: allocated MB | 65.9 | 45.4 |
-| Frame apply, 5,000 x 4 KiB: allocated MB | 69.5 | 45.2 |
-| Frame apply, 25,000 delete-heavy records: allocations | 26,178 | 1,179 |
-| Kcat reader, 256 x 4 KiB: time / allocations | 135.6 us / 262 | 45.4 us / 7 |
-| Frame reader, 256 x 4 KiB: time / allocations | 135.7 us / 261 | 46.2 us / 6 |
-| CLI nested join, 2,500 records: time | 151.1 ms | 129.1 ms |
-| Nested join output, one record: time | 19.72 us | 11.84 us |
-
-Apply elapsed times varied with filesystem costs; allocation reduction is the
-reliable gain. Each binary reader uses an additional fixed 64 KiB scratch buffer,
-so very short streams can allocate more overall. Payloads beyond the reuse limit
-showed essentially unchanged reader throughput. The cap intentionally avoids
-retaining a maximum-sized record for the rest of an import.
+Buffer reuse reduces allocations in Kcat and frame readers, and nested join
+output uses less CPU. Apply elapsed times vary with filesystem costs; allocation
+reduction is the more reliable gain. Fixed scratch buffers can make very short
+streams allocate more overall. Payloads beyond the reuse limit showed essentially
+unchanged reader throughput. The cap avoids retaining a maximum-sized record
+for the rest of an import.
 
 Continue closing committed Pebble batches: the WAL pipeline governs when their
 memory can safely be reused. Bulk writes use 16 MiB steady-state memtables,
 selective within-batch coalescing, and no WAL unless `--sync` is set: unsynced
 bulk commands flush memtables on every exit path after opening, and synced ones
-flush WAL tails above 4 MiB on success. The optional application Bloom filter uses eleven bits per expected key
-and six probes within a 64-byte block; Pebble's native SST filters are separate.
+flush WAL tails above 4 MiB on success. See [durability](cli.md#durability) for
+crash and signal termination. The optional application Bloom filter uses eleven
+bits per expected key and six probes within a 64-byte block; Pebble's native SST
+filters are separate.
 
 See [ingestion performance notes](ingestion-performance.md) for benchmark
 commands, separate ingestion/Bloom baselines, correctness invariants, and measured
