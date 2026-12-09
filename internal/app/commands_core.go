@@ -126,8 +126,8 @@ See docs/commands/core.md#get.`,
 			return c.writeRecord(key, value, format)
 		},
 	}
-	cmd.Flags().StringVarP(&format, "output-format", "o", "line", "line|raw|kv|ndjson|keyed-ndjson output")
-	cmd.Flags().StringVar(&missing, "missing", "error", "error|skip|null for missing keys (raw: error|skip)")
+	cmd.Flags().StringVarP(&format, "output-format", "o", "line", "line|raw|kv|ndjson|keyed-ndjson")
+	cmd.Flags().StringVar(&missing, "missing", "error", "error|skip|null; raw: no null")
 	return cmd
 }
 

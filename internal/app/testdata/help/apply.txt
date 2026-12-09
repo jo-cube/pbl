@@ -14,12 +14,12 @@ Examples:
 Flags:
       --batch-bytes string          approx bytes per batch (default "4MB")
       --batch-size int              max records per batch (default 1000)
-      --bloom-filter                skip deletes for keys definitely absent from the collection
-      --expected-key-count string   required with --bloom-filter: distinct key count; accepts K, M, B
+      --bloom-filter                skip deletes for keys definitely absent
+      --expected-key-count string   key count for --bloom-filter, e.g. 10M
   -h, --help                        help for apply
   -i, --input-format string         (required) kcat|frame input
       --stats                       write ingest stats to stderr
-      --sync                        sync data commits (default false); values require = (--sync=false)
+      --sync                        sync data commits (default false)
 
 Global Flags:
   -d, --db string   database directory; overrides PBL_DB (default ".pbl")

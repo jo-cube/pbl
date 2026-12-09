@@ -14,7 +14,7 @@ func (c *cli) checkpointCommand() *cobra.Command {
 		Use:     "checkpoint <dest>",
 		Short:   "Copy the whole database at one consistent point",
 		Long: `Copy every collection and all metadata, including earlier unsynced writes.
-The source must exist. The destination must not exist or be inside the source.
+The source must exist. The destination must be a new path outside the source.
 Open the copy with --db <dest>.
 
 stdin: none; stdout: none.

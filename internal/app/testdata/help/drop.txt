@@ -12,7 +12,7 @@ Examples:
 
 Flags:
   -h, --help   help for drop
-      --sync   sync data commits; values require = (--sync=false) (default true)
+      --sync   sync data commits; --sync=false disables (default true)
 
 Global Flags:
   -d, --db string   database directory; overrides PBL_DB (default ".pbl")

@@ -10,12 +10,13 @@ Usage:
 
 Examples:
   printf '{"user_id":"u1"}\n' | pbl join users --on user_id --as user
-  printf '{"user_id":"missing"}\n' | pbl join users --on user_id --as user --missing skip
+  printf '{"user_id":"u9"}\n' | pbl join users --on user_id --as user \
+      --missing skip
 
 Flags:
       --as string        (required) output field for stored JSON value
   -h, --help             help for join
-      --key-sep string   (ndjson) one-byte compound key separator (default ":")
+      --key-sep string   compound key separator (default ":")
       --missing string   null|skip|error for missing keys (default "null")
       --on stringArray   (required) string key field; repeat for compound keys
 

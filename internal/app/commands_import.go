@@ -21,7 +21,7 @@ func (c *cli) importCommand() *cobra.Command {
 		Use:     "import <collection> --input-format <format>",
 		Short:   "Import records from stdin",
 		Long: `Import records; replace duplicate keys by default.
-Use --duplicates keep to preserve values, or error to reject duplicates.
+Use --duplicates keep to preserve values, or --duplicates error to reject them.
 Bulk writes are batched; add --sync to sync data commits.
 
 stdin: kv, line, ndjson, raw, or frame records; stdout: none.
@@ -29,7 +29,7 @@ With --emit-new, stdout contains new records.
 See docs/commands/import-apply.md#import.`,
 		Example: `  printf 'u1\tAda\nu2\tGrace\n' | pbl import names -i kv
   printf 'blocked-id\n' | pbl import blocked -i line --key-mode value
-  printf '{"id":"u1","name":"Ada"}\n' | pbl import users -i ndjson --key-field id
+  printf '{"id":"u1"}\n' | pbl import users -i ndjson --key-field id
   pbl import seen -i line --duplicates keep --emit-new < feed > new.txt`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) (err error) {
@@ -125,14 +125,14 @@ See docs/commands/import-apply.md#import.`,
 		},
 	}
 	cmd.Flags().StringVarP(&format, "input-format", "i", "", "(required) kv|line|ndjson|raw|frame input")
-	cmd.Flags().StringVar(&keyMode, "key-mode", "value", "(line) value|line-number key mode")
+	cmd.Flags().StringVar(&keyMode, "key-mode", "value", "(line) value|line-number")
 	cmd.Flags().StringVar(&key, "key", "", "(raw) required key")
-	cmd.Flags().StringVar(&keySep, "key-sep", ":", "(ndjson) one-byte compound key separator")
-	cmd.Flags().StringArrayVar(&fields, "key-field", nil, "(ndjson) required string key field; repeat for compound keys")
-	cmd.Flags().IntVar(&batchSize, "batch-size", 1000, "(kv,line,ndjson,frame) max records per batch")
-	cmd.Flags().StringVar(&batchBytesText, "batch-bytes", "4MB", "(kv,line,ndjson,frame) approx bytes per batch")
-	cmd.Flags().StringVar(&duplicatePolicy, "duplicates", "replace", "replace|keep|error for existing or repeated keys")
-	cmd.Flags().BoolVar(&emitNew, "emit-new", false, "write records with new keys to stdout before committing")
+	cmd.Flags().StringVar(&keySep, "key-sep", ":", "(ndjson) compound key separator")
+	cmd.Flags().StringArrayVar(&fields, "key-field", nil, "(ndjson) required string field; repeatable")
+	cmd.Flags().IntVar(&batchSize, "batch-size", 1000, "(not raw) max records per batch")
+	cmd.Flags().StringVar(&batchBytesText, "batch-bytes", "4MB", "(not raw) approx bytes per batch")
+	cmd.Flags().StringVar(&duplicatePolicy, "duplicates", "replace", "replace|keep|error")
+	cmd.Flags().BoolVar(&emitNew, "emit-new", false, "write new-key records to stdout")
 	addSyncFlag(cmd, &sync, false)
 	return cmd
 }
@@ -324,8 +324,8 @@ See docs/commands/import-apply.md#apply.`,
 	cmd.Flags().IntVar(&batchSize, "batch-size", 1000, "max records per batch")
 	cmd.Flags().StringVar(&batchBytesText, "batch-bytes", "4MB", "approx bytes per batch")
 	cmd.Flags().BoolVar(&stats, "stats", false, "write ingest stats to stderr")
-	cmd.Flags().BoolVar(&bloomFilter, "bloom-filter", false, "skip deletes for keys definitely absent from the collection")
-	cmd.Flags().StringVar(&expectedKeyCountText, "expected-key-count", "", "required with --bloom-filter: distinct key count; accepts K, M, B")
+	cmd.Flags().BoolVar(&bloomFilter, "bloom-filter", false, "skip deletes for keys definitely absent")
+	cmd.Flags().StringVar(&expectedKeyCountText, "expected-key-count", "", "key count for --bloom-filter, e.g. 10M")
 	addSyncFlag(cmd, &sync, false)
 	return cmd
 }

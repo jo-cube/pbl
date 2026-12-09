@@ -115,7 +115,8 @@ scripts/ramdisk.sh -- go test -p 2 ./internal/app/ -run '^TestHelpGolden$' -upda
 ```
 
 The same test checks `--help` and `help <command>` under different terminal and
-database environment settings, and enforces the help page line limits.
+database environment settings, and enforces the help page line limits and an
+80-column width.
 
 Keep these tests readable; they are a reference for future docs.
 

@@ -14,9 +14,9 @@ Examples:
 Flags:
   -h, --help                    help for exists
   -i, --input-format string     line|ndjson input (default "line")
-      --invert                  pass missing records
-      --key-field stringArray   (ndjson) required string key field; repeat for compound keys
-      --key-sep string          (ndjson) one-byte compound key separator (default ":")
+      --invert                  emit records whose keys are missing
+      --key-field stringArray   (ndjson) required string field; repeatable
+      --key-sep string          (ndjson) compound key separator (default ":")
 
 Global Flags:
   -d, --db string   database directory; overrides PBL_DB (default ".pbl")

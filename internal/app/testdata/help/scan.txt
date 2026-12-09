@@ -1,6 +1,6 @@
 Emit records in key-byte order; use --reverse for descending order.
 --prefix and the half-open range [--start, --end) select their intersection.
-Use --output-format frame for lossless export.
+-o: kv, line, keys, raw, ndjson, keyed-ndjson, or frame (lossless export).
 
 stdin: none; stdout: records in --output-format (kv by default).
 See docs/commands/ordered-reads.md#scan.
@@ -17,7 +17,7 @@ Flags:
       --end string             exclusive key bound; omitted means no upper bound
   -h, --help                   help for scan
       --limit int              max records; 0 means all
-  -o, --output-format string   kv|line|keys|raw|ndjson|keyed-ndjson|frame output (default "kv")
+  -o, --output-format string   output format, listed above (default "kv")
       --prefix string          key prefix filter
       --reverse                scan in descending key order
       --start string           inclusive key bound; omitted means no lower bound

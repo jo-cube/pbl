@@ -1,5 +1,5 @@
 Import records; replace duplicate keys by default.
-Use --duplicates keep to preserve values, or error to reject duplicates.
+Use --duplicates keep to preserve values, or --duplicates error to reject them.
 Bulk writes are batched; add --sync to sync data commits.
 
 stdin: kv, line, ndjson, raw, or frame records; stdout: none.
@@ -12,21 +12,21 @@ Usage:
 Examples:
   printf 'u1\tAda\nu2\tGrace\n' | pbl import names -i kv
   printf 'blocked-id\n' | pbl import blocked -i line --key-mode value
-  printf '{"id":"u1","name":"Ada"}\n' | pbl import users -i ndjson --key-field id
+  printf '{"id":"u1"}\n' | pbl import users -i ndjson --key-field id
   pbl import seen -i line --duplicates keep --emit-new < feed > new.txt
 
 Flags:
-      --batch-bytes string      (kv,line,ndjson,frame) approx bytes per batch (default "4MB")
-      --batch-size int          (kv,line,ndjson,frame) max records per batch (default 1000)
-      --duplicates string       replace|keep|error for existing or repeated keys (default "replace")
-      --emit-new                write records with new keys to stdout before committing
+      --batch-bytes string      (not raw) approx bytes per batch (default "4MB")
+      --batch-size int          (not raw) max records per batch (default 1000)
+      --duplicates string       replace|keep|error (default "replace")
+      --emit-new                write new-key records to stdout
   -h, --help                    help for import
   -i, --input-format string     (required) kv|line|ndjson|raw|frame input
       --key string              (raw) required key
-      --key-field stringArray   (ndjson) required string key field; repeat for compound keys
-      --key-mode string         (line) value|line-number key mode (default "value")
-      --key-sep string          (ndjson) one-byte compound key separator (default ":")
-      --sync                    sync data commits (default false); values require = (--sync=false)
+      --key-field stringArray   (ndjson) required string field; repeatable
+      --key-mode string         (line) value|line-number (default "value")
+      --key-sep string          (ndjson) compound key separator (default ":")
+      --sync                    sync data commits (default false)
 
 Global Flags:
   -d, --db string   database directory; overrides PBL_DB (default ".pbl")

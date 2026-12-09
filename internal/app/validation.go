@@ -10,9 +10,9 @@ import (
 )
 
 func addSyncFlag(cmd *cobra.Command, sync *bool, def bool) {
-	usage := "sync data commits; values require = (--sync=false)"
+	usage := "sync data commits; --sync=false disables"
 	if !def {
-		usage = "sync data commits (default false); values require = (--sync=false)"
+		usage = "sync data commits (default false)"
 	}
 	cmd.Flags().BoolVar(sync, "sync", def, usage)
 }
@@ -38,7 +38,7 @@ func (o selectionOptions) scanOptions(cmd *cobra.Command) (store.ScanOptions, er
 }
 
 func addScanFlags(cmd *cobra.Command, opts *scanOptions) {
-	cmd.Flags().StringVarP(&opts.format, "output-format", "o", "kv", "kv|line|keys|raw|ndjson|keyed-ndjson|frame output")
+	cmd.Flags().StringVarP(&opts.format, "output-format", "o", "kv", "output format, listed above")
 	cmd.Flags().Int64Var(&opts.limit, "limit", 0, "max records; 0 means all")
 	cmd.Flags().BoolVar(&opts.reverse, "reverse", false, "scan in descending key order")
 }

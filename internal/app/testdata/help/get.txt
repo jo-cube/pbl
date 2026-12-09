@@ -13,8 +13,8 @@ Examples:
 
 Flags:
   -h, --help                   help for get
-      --missing string         error|skip|null for missing keys (raw: error|skip) (default "error")
-  -o, --output-format string   line|raw|kv|ndjson|keyed-ndjson output (default "line")
+      --missing string         error|skip|null; raw: no null (default "error")
+  -o, --output-format string   line|raw|kv|ndjson|keyed-ndjson (default "line")
 
 Global Flags:
   -d, --db string   database directory; overrides PBL_DB (default ".pbl")

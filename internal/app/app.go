@@ -112,8 +112,7 @@ Exit codes:
   5 storage / open / lock error
   6 partial failure after stdout began
 
-Docs: docs/usage.md (workflows), docs/cli.md (reference),
-      docs/commands/ (command manuals).`,
+Docs: https://github.com/jo-cube/pbl/tree/main/docs`,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		Version:       buildinfo.Version(),

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 func TestHelpUnknown(t *testing.T) {
@@ -48,6 +49,11 @@ func TestHelpGolden(t *testing.T) {
 			}
 			if lines := bytes.Count(out.Bytes(), []byte("\n")); lines > limit {
 				t.Fatalf("help has %d lines; limit is %d", lines, limit)
+			}
+			for i, line := range strings.Split(out.String(), "\n") {
+				if width := utf8.RuneCountInString(line); width > 80 {
+					t.Errorf("help line %d has %d columns; limit is 80: %q", i+1, width, line)
+				}
 			}
 
 			path := filepath.Join("testdata", "help", name+".txt")

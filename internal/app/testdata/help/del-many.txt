@@ -16,9 +16,9 @@ Flags:
       --batch-size int          max records per batch (default 1000)
   -h, --help                    help for del-many
   -i, --input-format string     line|ndjson input (default "line")
-      --key-field stringArray   (ndjson) required string key field; repeat for compound keys
-      --key-sep string          (ndjson) one-byte compound key separator (default ":")
-      --sync                    sync data commits (default false); values require = (--sync=false)
+      --key-field stringArray   (ndjson) required string field; repeatable
+      --key-sep string          (ndjson) compound key separator (default ":")
+      --sync                    sync data commits (default false)
 
 Global Flags:
   -d, --db string   database directory; overrides PBL_DB (default ".pbl")

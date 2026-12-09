@@ -14,10 +14,10 @@ Examples:
 Flags:
   -h, --help                    help for get-many
   -i, --input-format string     line|ndjson input (default "line")
-      --key-field stringArray   (ndjson) required string key field; repeat for compound keys
-      --key-sep string          (ndjson) one-byte compound key separator (default ":")
-      --missing string          skip|null|error for missing keys (raw: skip|error) (default "skip")
-  -o, --output-format string    line|raw|kv|ndjson|keyed-ndjson output (default "line")
+      --key-field stringArray   (ndjson) required string field; repeatable
+      --key-sep string          (ndjson) compound key separator (default ":")
+      --missing string          skip|null|error; raw: no null (default "skip")
+  -o, --output-format string    line|raw|kv|ndjson|keyed-ndjson (default "line")
 
 Global Flags:
   -d, --db string   database directory; overrides PBL_DB (default ".pbl")

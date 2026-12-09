@@ -61,10 +61,10 @@ See docs/commands/streams.md#get-many.`,
 		},
 	}
 	cmd.Flags().StringVarP(&inputFormat, "input-format", "i", "line", "line|ndjson input")
-	cmd.Flags().StringVarP(&format, "output-format", "o", "line", "line|raw|kv|ndjson|keyed-ndjson output")
-	cmd.Flags().StringVar(&missing, "missing", "skip", "skip|null|error for missing keys (raw: skip|error)")
-	cmd.Flags().StringArrayVar(&fields, "key-field", nil, "(ndjson) required string key field; repeat for compound keys")
-	cmd.Flags().StringVar(&keySep, "key-sep", ":", "(ndjson) one-byte compound key separator")
+	cmd.Flags().StringVarP(&format, "output-format", "o", "line", "line|raw|kv|ndjson|keyed-ndjson")
+	cmd.Flags().StringVar(&missing, "missing", "skip", "skip|null|error; raw: no null")
+	cmd.Flags().StringArrayVar(&fields, "key-field", nil, "(ndjson) required string field; repeatable")
+	cmd.Flags().StringVar(&keySep, "key-sep", ":", "(ndjson) compound key separator")
 	return cmd
 }
 
@@ -139,8 +139,8 @@ See docs/commands/streams.md#del-many.`,
 		},
 	}
 	cmd.Flags().StringVarP(&inputFormat, "input-format", "i", "line", "line|ndjson input")
-	cmd.Flags().StringArrayVar(&fields, "key-field", nil, "(ndjson) required string key field; repeat for compound keys")
-	cmd.Flags().StringVar(&keySep, "key-sep", ":", "(ndjson) one-byte compound key separator")
+	cmd.Flags().StringArrayVar(&fields, "key-field", nil, "(ndjson) required string field; repeatable")
+	cmd.Flags().StringVar(&keySep, "key-sep", ":", "(ndjson) compound key separator")
 	cmd.Flags().IntVar(&batchSize, "batch-size", 1000, "max records per batch")
 	cmd.Flags().StringVar(&batchBytesText, "batch-bytes", "4MB", "approx bytes per batch")
 	addSyncFlag(cmd, &sync, false)
@@ -192,9 +192,9 @@ See docs/commands/streams.md#exists.`,
 		},
 	}
 	cmd.Flags().StringVarP(&inputFormat, "input-format", "i", "line", "line|ndjson input")
-	cmd.Flags().StringArrayVar(&fields, "key-field", nil, "(ndjson) required string key field; repeat for compound keys")
-	cmd.Flags().StringVar(&keySep, "key-sep", ":", "(ndjson) one-byte compound key separator")
-	cmd.Flags().BoolVar(&invert, "invert", false, "pass missing records")
+	cmd.Flags().StringArrayVar(&fields, "key-field", nil, "(ndjson) required string field; repeatable")
+	cmd.Flags().StringVar(&keySep, "key-sep", ":", "(ndjson) compound key separator")
+	cmd.Flags().BoolVar(&invert, "invert", false, "emit records whose keys are missing")
 	return cmd
 }
 
@@ -212,7 +212,8 @@ Missing keys attach null by default. Stored values must be valid JSON.
 stdin: ndjson objects; stdout: enriched ndjson objects.
 See docs/commands/streams.md#join.`,
 		Example: `  printf '{"user_id":"u1"}\n' | pbl join users --on user_id --as user
-  printf '{"user_id":"missing"}\n' | pbl join users --on user_id --as user --missing skip`,
+  printf '{"user_id":"u9"}\n' | pbl join users --on user_id --as user \
+      --missing skip`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(fields) == 0 || asField == "" {
@@ -250,7 +251,7 @@ See docs/commands/streams.md#join.`,
 		},
 	}
 	cmd.Flags().StringArrayVar(&fields, "on", nil, "(required) string key field; repeat for compound keys")
-	cmd.Flags().StringVar(&keySep, "key-sep", ":", "(ndjson) one-byte compound key separator")
+	cmd.Flags().StringVar(&keySep, "key-sep", ":", "compound key separator")
 	cmd.Flags().StringVar(&asField, "as", "", "(required) output field for stored JSON value")
 	cmd.Flags().StringVar(&missing, "missing", "null", "null|skip|error for missing keys")
 	return cmd
