@@ -115,6 +115,8 @@ The [CLI reference](docs/cli.md) holds the contracts:
 - [Storage format](docs/storage-format.md): the physical key layout of storage
   format v1.
 - [Development](docs/development.md): build, test and check; for contributors.
+- [Performance notes](docs/performance-notes.md): engine design and
+  measurements; for contributors.
 
 Run `pbl --help` for commands by task and `pbl <command> --help` for a
 command's flags and examples.

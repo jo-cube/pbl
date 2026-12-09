@@ -1,8 +1,49 @@
-# Ingestion performance notes
+# Performance notes
 
-These notes describe the retained ingestion design and relative results from
-warm synthetic workloads. They do not establish production Kafka throughput or
-cold-storage performance.
+For contributors. These notes explain how pbl uses Pebble and why, with
+relative results from warm synthetic workloads. They do not establish
+production Kafka throughput or cold-storage performance. Users need only the
+[CLI reference](cli.md), especially [durability](cli.md#durability).
+
+## Command internals
+
+- **Reads.** `get`, `get-many`, `exists`, `join`, `scan`, `count`,
+  `collections`, `info` and `stats` open Pebble read-only. Database files stay
+  unchanged apart from the modification time of the empty `LOCK` file. Data
+  from an earlier unsynced `put` or `del` is replayed from the WAL in memory on
+  every read until a write command flushes it. Space freed by `drop` is
+  reclaimed by a later write command's cleanup or compaction, not by a read.
+- **Scans.** A selection becomes one bounded Pebble iterator. Reverse scans
+  start at its upper bound, and `--limit` stops iteration early. `count` and
+  `scan -o keys` do not fetch values; counts are exact and not stored.
+- **Lookups.** `get-many`, `exists` and `join` cache owned keys and lookup
+  results within one invocation, misses included; `exists` keeps no values. A
+  small fixed byte budget and entry limit bound the cache, oversized entries
+  bypass it, and admission stops at either limit. An early bounded sample turns
+  the cache off and frees it when too few lookups repeat, so low-repeat streams
+  pay only startup overhead.
+- **JSON.** NDJSON records keep fields as `json.RawMessage` and decode only key
+  paths. Wrapping and joining validate JSON without materializing nested values
+  or converting numbers to floating point. Join validates the attached value
+  while encoding; empty stored values still fail.
+- **Readers.** Kcat readers reuse 64 KiB each for keys and payloads; frame
+  readers reuse 64 KiB for the key/value body. Larger records allocate
+  separately so one large record is not retained for the rest of the stream.
+  Callback slices from both readers must be copied if retained.
+- **Output.** The CLI buffers stdout once at the application edge.
+- **Deletes.** `del --missing error` checks existence before deleting; `skip`
+  deletes directly. `drop` is one Pebble batch holding a range deletion over the
+  collection's keys plus its metadata delete; it does not compact.
+- **Checkpoint.** The source opens read-write with the WAL enabled, and Pebble
+  flushes and syncs the WAL before checkpointing. Immutable tables are hard
+  links where supported, with copying as the fallback; WAL and manifest files
+  are copied.
+- **Compact.** pbl passes only the collection's bounds to Pebble's blocking
+  manual compaction. Pebble rewrites overlapping tables, dropping obsolete
+  records and eligible deletion markers; shared tables keep other collections'
+  records and metadata.
+- **Filters.** Pebble SSTables use 10-bit-per-key Bloom filters for point
+  lookups. They are separate from the in-memory `apply --bloom-filter`.
 
 ## Retained design
 
@@ -14,6 +55,7 @@ Bulk ingestion uses ordinary Pebble batches and the existing ordered decoders:
   repeat keys. A stable sort retains the last put/delete per full physical key
   within the atomic batch. Input operation counts and byte limits still determine
   commits. Scratch buffers are cleared and pooled only up to 4,096 entries.
+  `apply --stats` counts input operations before this coalescing.
 - Without `--sync`, import, apply, and del-many open Pebble with the WAL
   disabled. New metadata is flushed before input is read, and committed batches are
   flushed before a normal return, including handled input errors. Compared with
@@ -135,7 +177,68 @@ never-added versus historical deletes, backpressure, payload entropy, CPU and
 memory use, WAL and table writes, compaction, and read latency. Synthetic table
 thresholds alone are insufficient grounds for changing filter or engine policy.
 
-## Routine reproduction
+## Benchmarks
+
+Volume smoke tests are opt-in:
+
+```sh
+PBL_PERF=1 go test ./tests/perf -run TestPerfVolumeKVImportScanLookup -count=1
+```
+
+Benchmark smoke:
+
+```sh
+go test ./tests/perf -run '^$' -bench . -benchtime=1x
+```
+
+The scan benchmarks compare full records, keys only, the latest ten records,
+and exact counts on 25,000 keys, including CLI database open and close. The
+volume check also verifies exact counts and bounded reverse scans on 100,000
+records. These checks catch obvious streaming or batching regressions; they are
+not a full performance harness.
+
+Tombstone-heavy apply and saturated Bloom lookups:
+
+```sh
+go test ./tests/perf -run '^$' -bench BenchmarkApplyTombstoneDominated -benchmem -benchtime=1x
+go test ./internal/app -run '^$' -bench BenchmarkDeleteBloomLookup -benchmem -benchtime=1s -cpu 1,2,4,8
+```
+
+The apply benchmark uses one million kcat records, 0.5% puts, and unique
+never-seen tombstones in a fresh database. The Bloom benchmark preloads ten
+million keys before measuring absent lookups against the saturated filter.
+
+JSON and payload workloads:
+
+```sh
+go test ./tests/perf -run '^$' -bench 'BenchmarkNDJSON|BenchmarkApplyPayload' -benchmem -benchtime=5x -count=3
+```
+
+The JSON benchmark sends 2,500 records through import, join and keyed export,
+with small objects, nested payloads and nested lookup keys. The payload
+benchmark applies 5,000 compressible 4 KiB values through kcat and frame.
+Inputs and read-database setup are outside the timer; measured CLI calls
+include database open and close, and writes use fresh databases. Compare
+allocation counts as well as elapsed time: filesystem costs can dominate small
+workloads. These warm local benchmarks do not represent cold-disk or
+incompressible loads.
+
+Reader and join-output checks isolate CPU and allocations from database and
+filesystem costs:
+
+```sh
+go test ./internal/codec -run '^$' -bench BenchmarkApplyReader -benchmem -benchtime=300ms -count=3
+go test ./internal/app -run '^$' -bench BenchmarkWriteJoin -benchmem -benchtime=300ms -count=3
+```
+
+The reader check covers 256 records per invocation at 32 B, 4 KiB, 64 KiB and
+256 KiB payloads. The join-output check uses small and nested stored JSON.
+Buffer reuse reduces allocations in the kcat and frame readers, and nested join
+output uses less CPU. Allocation reduction is the more reliable gain; fixed
+scratch buffers can make very short streams allocate more overall, and payloads
+beyond the reuse limit showed unchanged reader throughput.
+
+Ingestion and Bloom workloads:
 
 ```sh
 go test ./tests/perf -run '^$' -bench BenchmarkKafkaApply -benchmem -benchtime=3x -count=3
@@ -154,4 +257,4 @@ The routine benchmarks cover workload families, rather than reproducing every
 instrumented compaction experiment above. Compare the same workload and sync
 policy on both sides; include close and the subsequent read when measuring the
 whole workflow. Keep generated databases and build caches on a RAM disk when
-running local checks; see [development notes](development.md#checks-on-a-ram-disk).
+running local checks; see [checks on a RAM disk](development.md#checks-on-a-ram-disk).

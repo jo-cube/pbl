@@ -1,4 +1,4 @@
-# Storage Format
+# Storage format
 
 This document describes storage format v1. Treat it as compatibility-sensitive.
 
@@ -29,12 +29,19 @@ Collection records:
 0x00 "collection/" <collection-name>
 ```
 
-The value is JSON metadata for the collection.
+The value is a JSON object with two string fields:
+
+```json
+{"name":"users","created_at":"2026-01-02T03:04:05.123456Z"}
+```
+
+`name` repeats the collection name, and `created_at` is an RFC3339Nano UTC
+timestamp of the first write that created the collection.
 
 Collections are listed from these metadata records. Do not infer collection
 names by scanning data keys; the encoded collection length affects ordering.
 
-## Data Keys
+## Data keys
 
 For collection `users` and user key `u1`, the physical key is:
 
@@ -50,6 +57,14 @@ Ordering inside a collection follows raw user-key byte order. This is what
 makes prefix and half-open range selections efficient in either scan direction.
 
 ## Bounds
+
+`collectionBase` is the data-key prefix shared by every key of one collection:
+
+```text
+collectionBase(c) = 0x01 uvarint(len(c)) c 0x00
+```
+
+`NextPrefix(p)` is the smallest key greater than every key that starts with `p`.
 
 Whole collection scan:
 
@@ -95,10 +110,12 @@ Open behavior:
 - Physical key encoding must not change without a format bump and migration
   plan.
 
-## Current Limits
+## Current limits
 
-Collection names must be non-empty and must use the current valid character
-set enforced by the store layer.
+Collection names must be non-empty UTF-8 made of Unicode letters, Unicode
+digits, `.`, `_` and `-`; see
+[names, keys and limits](cli.md#names-keys-and-limits). `len(c)` above is the
+name's length in bytes.
 
 CLI point operations, imports, apply streams, and stream lookups reject empty
 user keys. The physical encoding can represent them, but they are not accepted
