@@ -19,7 +19,7 @@ Flags:
   -h, --help                        help for apply
   -i, --input-format string         (required) kcat|frame input
       --stats                       write ingest stats to stderr
-      --sync                        sync data commits (default false)
+      --sync                        sync data commits; --sync=false disables
 
 Global Flags:
   -d, --db string   database directory; overrides PBL_DB (default ".pbl")

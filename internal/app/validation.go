@@ -10,11 +10,7 @@ import (
 )
 
 func addSyncFlag(cmd *cobra.Command, sync *bool, def bool) {
-	usage := "sync data commits; --sync=false disables"
-	if !def {
-		usage = "sync data commits (default false)"
-	}
-	cmd.Flags().BoolVar(sync, "sync", def, usage)
+	cmd.Flags().BoolVar(sync, "sync", def, "sync data commits; --sync=false disables")
 }
 
 func addSelectionFlags(cmd *cobra.Command, opts *selectionOptions) {

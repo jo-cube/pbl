@@ -26,7 +26,7 @@ Flags:
       --key-field stringArray   (ndjson) required string field; repeatable
       --key-mode string         (line) value|line-number (default "value")
       --key-sep string          (ndjson) compound key separator (default ":")
-      --sync                    sync data commits (default false)
+      --sync                    sync data commits; --sync=false disables
 
 Global Flags:
   -d, --db string   database directory; overrides PBL_DB (default ".pbl")
