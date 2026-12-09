@@ -16,6 +16,7 @@ pbl import <collection> --input-format kv|line|ndjson|raw|frame
   [--batch-size <n>]
   [--batch-bytes <size>]
   [--duplicates replace|keep|error]
+  [--emit-new]
   [--sync[=true|false]]
 ```
 
@@ -46,6 +47,8 @@ Flags:
   an existing or repeated input key. These policies apply across batches and
   to frame and raw input. Raw `keep` can return without reading stdin if the key
   exists.
+- `--emit-new`: write records whose keys are absent from the collection and
+  from earlier records in this input, in input order. Default `false`.
 - `--sync`: write each data commit through the write-ahead log and sync it
   (default `false`; see [durability](../cli.md#durability)). Use `--sync=true` or
   `--sync` to enable it, and `--sync=false` to disable it; values require `=`.
@@ -54,6 +57,34 @@ Behind the scenes: import initializes the database if needed, ensures collection
 metadata exists, batches writes, and rejects empty user keys. NDJSON key fields
 must be strings. If input fails after a batch commit, earlier batches remain
 stored.
+
+### Emit new records
+
+With `--emit-new`, stdout contains only new records. Without it, import writes
+no stdout. Under `keep`, duplicates are skipped; under `replace`, all records
+are stored but only new keys are emitted. Under `error`, new records are emitted
+until the first duplicate, which exits 4, or 6 if stdout has begun.
+
+For `kv`, `line`, and `ndjson`, output is the selected input line plus LF, with
+the same CR/LF trimming as `exists`. JSON whitespace and field order are
+preserved. Frame records are written as put frames; raw output is all of stdin,
+verbatim, with no LF added, if the key is new, and nothing otherwise.
+
+Delivery is at-least-once: import writes each batch's new records and flushes
+stdout before committing that batch. If a write or flush fails, the current
+batch is not committed and the command stops. Bad input or an `error` duplicate
+also discards the current batch. Earlier batches remain stored; records emitted
+from an uncommitted batch can be emitted again on a rerun. Errors exit 6 once
+stdout has begun. Raw import follows the same write, flush, then store order
+for its single record.
+
+Without `--sync`, the no-WAL bulk path makes committed data durable at the end
+of the run. A crash can therefore cause more than the last batch to be emitted
+again. Downstream must tolerate repeats. Flushing stdout does not acknowledge
+that downstream has finished processing a record.
+
+Stage through a file when later commands use the same database: one pbl process
+holds a database at a time. See the [persistent set recipe](../usage.md#persistent-set).
 
 ## apply
 

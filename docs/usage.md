@@ -128,6 +128,21 @@ Keep only records that are not in the set:
 cat incoming_ids.txt | pbl exists blocked --invert
 ```
 
+To record new keys and select their first occurrence in one step:
+
+```sh
+pbl import seen -i line --duplicates keep --emit-new < feed > new.txt && process < new.txt
+```
+
+Staging through a file lets pbl close the database before the next step; one pbl
+process holds a database at a time. Use a pipe only when downstream tolerates
+repeats. Import emits and flushes each batch before committing it, so a failure
+can leave emitted records unrecorded. A rerun emits those records again;
+without `--sync`, a crash can repeat more than the last batch. See
+[emit new records](commands/import-apply.md#emit-new-records) for the delivery
+contract and output formats. The stored keys track import, rather than whether
+`process` completed; retrying downstream processing needs its own recovery plan.
+
 `exists` exits 0 even when no records match, with or without `--invert`. For
 strict membership validation, use:
 

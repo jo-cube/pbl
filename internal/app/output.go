@@ -9,6 +9,13 @@ import (
 	"github.com/jo-cube/pbl/internal/codec"
 )
 
+func (c *cli) flushStdout() error {
+	if out, ok := c.stdout.(interface{ Flush() error }); ok {
+		return runtimeWrap(out.Flush())
+	}
+	return nil
+}
+
 func (c *cli) forInputRecords(inputFormat string, fields []string, sep string, fn func(codec.Record) error) error {
 	check := func(rec codec.Record) error {
 		if len(rec.Key) == 0 {

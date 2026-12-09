@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bufio"
 	"errors"
 	"fmt"
 	"time"
@@ -14,7 +15,7 @@ func (c *cli) importCommand() *cobra.Command {
 	var format, keyMode, key, keySep, batchBytesText, duplicatePolicy string
 	var fields []string
 	var batchSize int
-	var sync bool
+	var sync, emitNew bool
 	cmd := &cobra.Command{
 		GroupID: "streams",
 		Use:     "import <collection> --input-format <format>",
@@ -24,10 +25,12 @@ Use --duplicates keep to preserve values, or error to reject duplicates.
 Bulk writes are batched; add --sync to sync data commits.
 
 stdin: kv, line, ndjson, raw, or frame records; stdout: none.
+With --emit-new, stdout contains new records.
 See docs/commands/import-apply.md#import.`,
 		Example: `  printf 'u1\tAda\nu2\tGrace\n' | pbl import names -i kv
   printf 'blocked-id\n' | pbl import blocked -i line --key-mode value
-  printf '{"id":"u1","name":"Ada"}\n' | pbl import users -i ndjson --key-field id`,
+  printf '{"id":"u1","name":"Ada"}\n' | pbl import users -i ndjson --key-field id
+  pbl import seen -i line --duplicates keep --emit-new < feed > new.txt`,
 		Args: collectionArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) (err error) {
 			if format == "" {
@@ -84,7 +87,8 @@ See docs/commands/import-apply.md#import.`,
 			writeOpts := store.WriteOptions{Sync: sync}
 			switch format {
 			case "raw":
-				if duplicatePolicy != "replace" {
+				newKey := true
+				if duplicatePolicy != "replace" || emitNew {
 					found, err := s.Has(collection, []byte(key))
 					if err != nil {
 						return storageErr(err)
@@ -92,9 +96,10 @@ See docs/commands/import-apply.md#import.`,
 					if found && duplicatePolicy == "keep" {
 						return nil
 					}
-					if found {
+					if found && duplicatePolicy == "error" {
 						return badInputf("duplicate key")
 					}
+					newKey = !found
 				}
 				rawValue, err := codec.ReadRaw(c.stdin)
 				if err != nil {
@@ -103,9 +108,17 @@ See docs/commands/import-apply.md#import.`,
 					}
 					return runtimeErr(err)
 				}
+				if emitNew && newKey {
+					if err := c.writeRecord(nil, rawValue, "raw"); err != nil {
+						return err
+					}
+					if err := c.flushStdout(); err != nil {
+						return err
+					}
+				}
 				return storageWrap(s.Put(collection, []byte(key), rawValue, c.dataWriteOptions(writeOpts)))
 			case "kv", "line", "ndjson", "frame":
-				return c.importRecords(s, collection, format, keyMode, fields, keySep, duplicatePolicy, batchSize, batchBytes, writeOpts)
+				return c.importRecords(s, collection, format, keyMode, fields, keySep, duplicatePolicy, batchSize, batchBytes, writeOpts, emitNew)
 			default:
 				return usagef("unknown format %q", format)
 			}
@@ -119,11 +132,16 @@ See docs/commands/import-apply.md#import.`,
 	cmd.Flags().IntVar(&batchSize, "batch-size", 1000, "(kv,line,ndjson,frame) max records per batch")
 	cmd.Flags().StringVar(&batchBytesText, "batch-bytes", "4MB", "(kv,line,ndjson,frame) approx bytes per batch")
 	cmd.Flags().StringVar(&duplicatePolicy, "duplicates", "replace", "replace|keep|error for existing or repeated keys")
+	cmd.Flags().BoolVar(&emitNew, "emit-new", false, "write records with new keys to stdout before committing")
 	addSyncFlag(cmd, &sync, false)
 	return cmd
 }
 
-func (c *cli) importRecords(s *store.Store, collection, format, keyMode string, fields []string, keySep, duplicatePolicy string, batchSize, batchBytes int, writeOpts store.WriteOptions) error {
+func (c *cli) importRecords(s *store.Store, collection, format, keyMode string, fields []string, keySep, duplicatePolicy string, batchSize, batchBytes int, writeOpts store.WriteOptions, emitNew bool) error {
+	var textOut *bufio.Writer
+	if emitNew && format != "frame" {
+		textOut, _ = c.stdout.(*bufio.Writer)
+	}
 	b := s.NewBatch()
 	var batches int64
 	seen := map[string]struct{}{}
@@ -131,6 +149,11 @@ func (c *cli) importRecords(s *store.Store, collection, format, keyMode string, 
 	flush := func() error {
 		if b.Count() == 0 {
 			return nil
+		}
+		if emitNew {
+			if err := c.flushStdout(); err != nil {
+				return err
+			}
 		}
 		if err := b.Commit(c.dataWriteOptions(writeOpts)); err != nil {
 			return storageErr(err)
@@ -145,28 +168,46 @@ func (c *cli) importRecords(s *store.Store, collection, format, keyMode string, 
 		if len(rec.Key) == 0 {
 			return badInputf("line %d: empty key", rec.Line)
 		}
-		if duplicatePolicy != "replace" {
+		newKey := true
+		if duplicatePolicy != "replace" || emitNew {
 			k := string(rec.Key)
-			if _, ok := seen[k]; ok {
-				if duplicatePolicy == "keep" {
-					return nil
+			_, found := seen[k]
+			if !found {
+				var err error
+				found, err = s.Has(collection, rec.Key)
+				if err != nil {
+					return storageErr(err)
 				}
-				return badInputf("line %d: duplicate key", rec.Line)
-			}
-			found, err := s.Has(collection, rec.Key)
-			if err != nil {
-				return storageErr(err)
 			}
 			if found {
 				if duplicatePolicy == "keep" {
 					return nil
 				}
-				return badInputf("line %d: duplicate key", rec.Line)
+				if duplicatePolicy == "error" {
+					return badInputf("line %d: duplicate key", rec.Line)
+				}
 			}
+			newKey = !found
 			seen[k] = struct{}{}
 		}
 		if err := b.Put(collection, rec.Key, rec.Value); err != nil {
 			return storageErr(err)
+		}
+		if emitNew && newKey {
+			var err error
+			if textOut != nil {
+				_, err = textOut.Write(rec.Raw)
+				if err == nil {
+					err = textOut.WriteByte('\n')
+				}
+			} else if format == "frame" {
+				err = codec.WriteFramePut(c.stdout, rec.Key, rec.Value)
+			} else {
+				err = codec.WriteLine(c.stdout, rec.Raw)
+			}
+			if err != nil {
+				return runtimeErr(err)
+			}
 		}
 		if b.Count() >= batchSize || b.ApproxBytes() >= batchBytes {
 			return flush()

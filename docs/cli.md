@@ -175,6 +175,10 @@ input. Raw keep can return without reading stdin for an existing key.
 Bulk commands commit incrementally. An input error can leave earlier batches
 committed.
 
+`import --emit-new` writes new records in input order, flushing stdout before
+each batch commit. See [emit new records](commands/import-apply.md#emit-new-records)
+for output bytes and the at-least-once delivery contract.
+
 ## Command Map
 
 Records:

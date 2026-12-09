@@ -3,6 +3,7 @@ Use --duplicates keep to preserve values, or error to reject duplicates.
 Bulk writes are batched; add --sync to sync data commits.
 
 stdin: kv, line, ndjson, raw, or frame records; stdout: none.
+With --emit-new, stdout contains new records.
 See docs/commands/import-apply.md#import.
 
 Usage:
@@ -12,11 +13,13 @@ Examples:
   printf 'u1\tAda\nu2\tGrace\n' | pbl import names -i kv
   printf 'blocked-id\n' | pbl import blocked -i line --key-mode value
   printf '{"id":"u1","name":"Ada"}\n' | pbl import users -i ndjson --key-field id
+  pbl import seen -i line --duplicates keep --emit-new < feed > new.txt
 
 Flags:
       --batch-bytes string      (kv,line,ndjson,frame) approx bytes per batch (default "4MB")
       --batch-size int          (kv,line,ndjson,frame) max records per batch (default 1000)
       --duplicates string       replace|keep|error for existing or repeated keys (default "replace")
+      --emit-new                write records with new keys to stdout before committing
   -h, --help                    help for import
   -i, --input-format string     (required) kv|line|ndjson|raw|frame input
       --key string              (raw) required key
