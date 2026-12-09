@@ -1,7 +1,4 @@
-# Core Commands
-
-`--sync` controls data commits. Database initialization and new-collection
-metadata are always durable before data; see [durability](../cli.md#durability).
+# Core commands
 
 ## init
 
@@ -9,16 +6,13 @@ metadata are always durable before data; see [durability](../cli.md#durability).
 pbl init [--if-not-exists]
 ```
 
-Creates the Pebble directory if needed and writes pbl storage metadata. Success
-writes no stdout. Running `init` on an initialized database is an error.
+Creates the database directory if needed and writes pbl metadata, including
+the storage format version. Writes no stdout. On an initialized database,
+`init` exits 5 with `database is already initialized`.
 
 Flags:
 
-- `--if-not-exists`: return success if the database is already initialized and
-  compatible.
-
-Behind the scenes: metadata records define the storage format version. pbl uses
-that version check before normal reads and writes.
+- `--if-not-exists`: succeed if the database is already initialized.
 
 ## checkpoint
 
@@ -28,27 +22,24 @@ pbl checkpoint <dest>
 
 Copies every collection and all metadata at one consistent point, including
 earlier unsynced writes. Reads no stdin and writes no stdout. There are no
-command flags; select the source with the usual `--db` / `-d` or `PBL_DB`.
-
-The source must be an existing initialized database with no other process
-holding it open. The destination must not exist, equal the source, or lie inside
-it, after resolving symlinks and `..`. Destination argument errors exit 3 before
-the source is opened. Missing or busy sources and write failures exit 5; write
-failures remove the partial destination while preserving existing parents.
+command flags; select the source with `-d` or `PBL_DB`.
 
 ```sh
-pbl --db ./data.pbl checkpoint ./snapshot.pbl
+pbl -d ./data.pbl checkpoint ./snapshot.pbl
+pbl -d ./snapshot.pbl info
 ```
 
-Open the checkpoint with `pbl --db ./snapshot.pbl info`, `scan`, or any other
-command. Later writes to either database do not change the other.
+| Condition | Exit |
+| --- | --- |
+| `<dest>` exists, equals the source, or is inside it (after resolving symlinks and `..`) | 3, before the source opens |
+| The source is missing or busy | 5 |
+| The copy fails | 5; the partial destination is removed and existing parent directories are kept |
 
-Behind the scenes: the source opens read-write with WAL enabled, and Pebble
-flushes and syncs its WAL before checkpointing. Immutable tables use hard links
-where supported, with copying as a fallback; WAL and manifest files are copied.
-Hard links share disk blocks on the same filesystem, so copy or archive the
-checkpoint for a backup on other media. See
-[Backups and snapshots](../usage.md#backups-and-snapshots).
+The copy is an independent database: later writes to either one do not change
+the other. On the same filesystem, the copy shares disk blocks with the source
+through hard links. Copy or archive it before you treat it as a backup on other
+media. Keeping an old checkpoint can also keep disk space in use after the
+source changes.
 
 ## put
 
@@ -57,42 +48,31 @@ pbl put <collection> <key> <value> [--sync[=true|false]]
 pbl put <collection> <key> --stdin [--sync[=true|false]]
 ```
 
-Stores or replaces one value. Without `--stdin`, `<value>` is the third
-argument. With `--stdin`, pbl reads all stdin bytes, including newlines, as the
-value.
+Stores or replaces one value. With `--stdin`, all of stdin, newlines included,
+is the value.
 
 Flags:
 
-- `--stdin`: read the value from stdin instead of argv.
-- `--sync`: sync the data commit before returning (default `true`). Use
-  `--sync=false` to disable it; Boolean values require `=`.
-
-Behind the scenes: `put` initializes the database if needed and writes collection
-metadata before storing the key.
+- `--stdin`: read the value from stdin instead of the third argument.
+- `--sync`: sync the data commit before returning (default `true`). See
+  [durability](../cli.md#durability).
 
 ## get
 
 ```text
 pbl get <collection> <key>
-  [--output-format line|raw|kv|ndjson|keyed-ndjson]
+  [-o line|raw|kv|ndjson|keyed-ndjson]
   [--missing error|skip|null]
 ```
 
-Reads one value. Default `line` output is value bytes plus LF.
+Reads one value. The default `line` output is the value plus LF.
 
 Flags:
 
-- `--output-format` (`-o`): `line` adds LF, `raw` emits only value bytes, `kv`
-  emits `key<TAB>value` plus LF, `ndjson` emits a JSON value plus LF, and
-  `keyed-ndjson` wraps JSON as `{"_key":...,"_value":...}` plus LF.
-- `--missing`: choose whether missing keys exit 2 (default `error`), emit nothing
-  (`skip`), or emit a null record (`null`). `null` with raw output is a usage error
-  checked before opening the database.
-
-Point keys must be non-empty.
-
-Behind the scenes: read commands require the database directory to exist. Missing
-null output is shaped to the selected format.
+- `-o`: output format (default `line`). See
+  [output formats](../cli.md#output-formats).
+- `--missing`: `error` (default) exits 2, `skip` writes nothing, `null` writes a
+  placeholder. See [missing keys](../cli.md#missing-keys).
 
 ## del
 
@@ -100,17 +80,14 @@ null output is shaped to the selected format.
 pbl del <collection> <key> [--missing skip|error] [--sync[=true|false]]
 ```
 
-Deletes one key. Missing keys are success by default so deletes are idempotent in
-scripts.
+Deletes one key. An absent key is success by default, so repeated deletes are
+safe in scripts.
 
 Flags:
 
 - `--missing`: `skip` (default) succeeds if the key is absent; `error` exits 2.
-- `--sync`: sync the data commit before returning (default `true`). Use
-  `--sync=false` to disable it; Boolean values require `=`.
-
-Behind the scenes: `--missing error` checks existence before deleting. With
-`--missing skip`, Pebble deletion is used directly.
+- `--sync`: sync the data commit before returning (default `true`). See
+  [durability](../cli.md#durability).
 
 ## drop
 
@@ -118,18 +95,18 @@ Behind the scenes: `--missing error` checks existence before deleting. With
 pbl drop <collection> [--sync[=true|false]]
 ```
 
-Deletes every record and the collection metadata. Success writes no stdout.
-An absent collection is success, so repeated drops are idempotent. The database
-must exist. A later put, import, or apply can recreate the collection.
+Deletes every record and the collection's metadata in one atomic step. Writes
+no stdout. An absent collection is success. The database must exist, and other
+collections are untouched. A later `put`, `import` or `apply` recreates the
+collection empty.
 
-The operation syncs by default. `--sync=false` disables the commit sync; Boolean
-values require `=`.
+Flags:
 
-Behind the scenes: a single Pebble batch deletes the collection key range and
-its metadata atomically. No per-key scan or delete list is needed. Other
-collections and database metadata are preserved. Pebble compaction reclaims disk
-space later; drop does not force a compaction. Use `pbl compact <collection>`
-to request reclamation after dropping a collection.
+- `--sync`: sync the data commit before returning (default `true`). See
+  [durability](../cli.md#durability).
+
+`drop` does not free disk space at once. Run `pbl compact <collection>` to
+reclaim it.
 
 ## compact
 
@@ -137,24 +114,18 @@ to request reclamation after dropping a collection.
 pbl compact <collection>
 ```
 
-Compacts the named collection's key range and waits for completion. Run it after
-mass deletes or a collection drop to reclaim space. Reads no stdin and writes no
-stdout. There are no command flags; choose the existing database with the usual
-`--db` / `-d` or `PBL_DB`.
+Rewrites the collection's stored data to reclaim space after mass deletes or a
+drop, and waits until done. Reads no stdin and writes no stdout. There are no
+command flags; select the database with `-d` or `PBL_DB`.
 
 ```sh
 pbl del-many users < stale-ids.txt
 pbl compact users
 ```
 
-An absent or dropped collection succeeds without recreating its metadata.
-Invalid collection names exit 3; missing or busy databases and compaction errors
-exit 5. Other collections' data and all metadata are preserved.
-
-Compaction rewrites data, needs temporary free space, and holds the database for
-its duration. Space savings depend on the data and existing storage layout.
-
-Behind the scenes: pbl passes only the collection bounds to Pebble's blocking
-manual compaction. Pebble processes overlapping tables and discards obsolete
-records and eligible deletion markers; shared tables can be rewritten while
-preserving other collections' records and metadata.
+- An absent or dropped collection succeeds and is not recreated.
+- Other collections' data and all metadata are preserved.
+- An invalid collection name exits 3. A missing or busy database, or a failed
+  compaction, exits 5.
+- Compaction needs temporary free disk space and holds the database until it
+  finishes. How much space it frees depends on the data.

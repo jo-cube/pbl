@@ -88,52 +88,17 @@ cat users.ndjson | pbl import users --input-format ndjson --key-field id
 cat events.ndjson | pbl join users --on user_id --as user
 ```
 
-`exists` filters input and exits 0 when nothing matches. For strict membership,
-use `get-many --missing error` with stdout discarded; a missing key exits 2, or
-6 if output was already written. `del` skips absent keys by default; use
-`--missing error` to require a present key.
+## Data model
 
-## Data Model
+- One directory holds every collection.
+- Keys are ordered bytes; values are opaque bytes.
+- Formats such as `kv`, `line` and `ndjson` exist only at the edges.
+- stdout is data; stderr is diagnostics.
+- One process opens a database at a time.
 
-One Pebble directory stores all collections. A collection is a named logical
-keyspace. Keys are ordered bytes; values are opaque bytes.
-
-Use `--input-format` (`-i`) for input and `--output-format` (`-o`) for output.
-`get` and `get-many` default to `line` (value plus LF); `scan` defaults to `kv`.
-Raw output adds no bytes, so several values concatenate. `keys` emits scan keys
-plus LF; `keyed-ndjson` wraps each JSON value with `_key` and `_value`.
-
-Import replaces duplicate keys by default. Use `--duplicates keep` to preserve
-a stored value or first input occurrence, or `--duplicates error` to reject
-existing or repeated keys with exit 4.
-
-The CLI formats are edge formats:
-
-- `kv`: one `key<TAB>value` record per line.
-- `line`: one line per record, often useful for persistent sets.
-- `raw`: one stdin payload stored under `--key`.
-- `ndjson`: one JSON object per line, keyed by one or more fields.
-- `frame`: binary-safe key/value records for lossless export and restore.
-
-NDJSON key fields must be strings. Compound key parts may not contain
-the one-byte `--key-sep`, which defaults to `:`. Text input records, raw values,
-and each key/value in `frame` or `kcat` records are limited to 64 MiB.
-
-Scans are ordered by raw key bytes, ascending by default. `--reverse` reads
-from the high end of the selected index. Range bounds are half-open:
-
-```text
-start <= key < end
-```
-
-Stream commands preserve input order. Diagnostics go to stderr; stdout is data.
-
-`put`, `del`, and `drop` sync data commits by default; `import`, `apply`, and
-`del-many` default to no data-commit sync. Use `--sync` to enable it or
-`--sync=false` to disable it. Boolean values require `=`. Without `--sync`, bulk
-commands skip the write-ahead log and flush before exiting; a killed process keeps
-a prefix of the input (see [durability](docs/cli.md#durability)). Database
-initialization and new-collection metadata are always durable before data.
+The [CLI reference](docs/cli.md) holds the contracts:
+[formats](docs/cli.md#formats), [durability](docs/cli.md#durability) and
+[exit codes](docs/cli.md#exit-codes).
 
 ## Command Map
 
