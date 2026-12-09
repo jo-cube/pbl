@@ -325,7 +325,7 @@ See docs/commands/import-apply.md#apply.`,
 	cmd.Flags().StringVar(&batchBytesText, "batch-bytes", "4MB", "approx bytes per batch")
 	cmd.Flags().BoolVar(&stats, "stats", false, "write ingest stats to stderr")
 	cmd.Flags().BoolVar(&bloomFilter, "bloom-filter", false, "skip deletes for keys definitely absent")
-	cmd.Flags().StringVar(&expectedKeyCountText, "expected-key-count", "", "key count for --bloom-filter, e.g. 10M")
+	cmd.Flags().StringVar(&expectedKeyCountText, "expected-key-count", "", "distinct keys for --bloom-filter, e.g. 10M")
 	addSyncFlag(cmd, &sync, false)
 	return cmd
 }

@@ -86,8 +86,12 @@ func TestSyncFlagDefaults(t *testing.T) {
 			}
 			var out bytes.Buffer
 			cmd.SetOut(&out)
-			if err := cmd.Help(); err != nil || !strings.Contains(out.String(), "--sync=false") {
-				t.Errorf("help err=%v out=%q", err, &out)
+			wantHelp := "(default false)"
+			if tc.defaultSync {
+				wantHelp = "--sync=false"
+			}
+			if err := cmd.Help(); err != nil || !strings.Contains(out.String(), wantHelp) {
+				t.Errorf("help err=%v out=%q; want %q", err, &out, wantHelp)
 			}
 		})
 	}

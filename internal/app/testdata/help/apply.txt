@@ -15,11 +15,11 @@ Flags:
       --batch-bytes string          approx bytes per batch (default "4MB")
       --batch-size int              max records per batch (default 1000)
       --bloom-filter                skip deletes for keys definitely absent
-      --expected-key-count string   key count for --bloom-filter, e.g. 10M
+      --expected-key-count string   distinct keys for --bloom-filter, e.g. 10M
   -h, --help                        help for apply
   -i, --input-format string         (required) kcat|frame input
       --stats                       write ingest stats to stderr
-      --sync                        sync data commits; --sync=false disables
+      --sync                        sync each batch (default false)
 
 Global Flags:
   -d, --db string   database directory; overrides PBL_DB (default ".pbl")

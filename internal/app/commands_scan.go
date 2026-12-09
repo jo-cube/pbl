@@ -17,7 +17,7 @@ func (c *cli) scanCommand() *cobra.Command {
 		Short:   "Scan collection records in key order",
 		Long: `Emit records in key-byte order; use --reverse for descending order.
 --prefix and the half-open range [--start, --end) select their intersection.
--o: kv, line, keys, raw, ndjson, keyed-ndjson, or frame (lossless export).
+Use -o frame for lossless export.
 
 stdin: none; stdout: records in --output-format (kv by default).
 See docs/commands/ordered-reads.md#scan.`,
