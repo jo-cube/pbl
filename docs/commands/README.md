@@ -2,7 +2,7 @@
 
 This directory holds the expanded command reference for `pbl`.
 
-- [Core commands](core.md): `init`, `checkpoint`, `put`, `get`, `del`, `drop`
+- [Core commands](core.md): `init`, `checkpoint`, `put`, `get`, `del`, `drop`, `compact`
 - [Ordered reads](ordered-reads.md): `scan`, `count`
 - [Import and apply](import-apply.md): `import`, `apply`
 - [Stream commands](streams.md): `get-many`, `del-many`, `exists`, `join`

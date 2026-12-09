@@ -276,6 +276,13 @@ earlier committed batches remain stored.
 `pbl del users u1 --missing error` to require a present key and exit 2 otherwise.
 `del-many` always tolerates missing keys.
 
+After mass deletes with `del-many`, `del`, or `apply`, request disk space
+reclamation with `compact`:
+
+```sh
+pbl del-many users < stale-ids.txt
+pbl compact users
+```
 
 Remove a collection and all its data:
 
@@ -289,6 +296,19 @@ and succeeds if the collection is already absent. Other collections stay intact.
 A subsequent write recreates the collection. Disk space is reclaimed during
 Pebble compaction.
 
+To request reclamation immediately after a drop, use the same collection name:
+
+```sh
+pbl drop scratch
+pbl compact scratch
+```
+
+`compact` accepts absent or dropped collection names without recreating them.
+It preserves other collections' data and all metadata, reads no stdin, and
+writes no stdout. The database must exist. Compaction rewrites data, needs
+temporary free space, and holds the database for its duration; exact savings
+depend on the stored data and layout.
+
 ## Useful Commands
 
 ```text
@@ -300,4 +320,5 @@ pbl scan <collection>
 pbl del <collection> <key>
 pbl del-many <collection>
 pbl drop <collection>
+pbl compact <collection>
 ```

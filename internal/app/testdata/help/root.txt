@@ -40,6 +40,7 @@ Streams:
 Collections and database:
   checkpoint  Copy the whole database at one consistent point
   collections List collections
+  compact     Reclaim space after collection deletes
   drop        Delete a collection and all its records
   info        Show database information
   init        Initialize a database

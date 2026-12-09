@@ -128,4 +128,33 @@ values require `=`.
 Behind the scenes: a single Pebble batch deletes the collection key range and
 its metadata atomically. No per-key scan or delete list is needed. Other
 collections and database metadata are preserved. Pebble compaction reclaims disk
-space later; drop does not force a compaction.
+space later; drop does not force a compaction. Use `pbl compact <collection>`
+to request reclamation after dropping a collection.
+
+## compact
+
+```text
+pbl compact <collection>
+```
+
+Compacts the named collection's key range and waits for completion. Run it after
+mass deletes or a collection drop to reclaim space. Reads no stdin and writes no
+stdout. There are no command flags; choose the existing database with the usual
+`--db` / `-d` or `PBL_DB`.
+
+```sh
+pbl del-many users < stale-ids.txt
+pbl compact users
+```
+
+An absent or dropped collection succeeds without recreating its metadata.
+Invalid collection names exit 3; missing or busy databases and compaction errors
+exit 5. Other collections' data and all metadata are preserved.
+
+Compaction rewrites data, needs temporary free space, and holds the database for
+its duration. Space savings depend on the data and existing storage layout.
+
+Behind the scenes: pbl passes only the collection bounds to Pebble's blocking
+manual compaction. Pebble processes overlapping tables and discards obsolete
+records and eligible deletion markers; shared tables can be rewritten while
+preserving other collections' records and metadata.

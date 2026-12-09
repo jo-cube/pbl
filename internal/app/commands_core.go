@@ -197,3 +197,29 @@ See docs/commands/core.md#drop.`,
 	addSyncFlag(cmd, &sync, true)
 	return cmd
 }
+
+func (c *cli) compactCommand() *cobra.Command {
+	return &cobra.Command{
+		GroupID: "database",
+		Use:     "compact <collection>",
+		Short:   "Reclaim space after collection deletes",
+		Long: `Compact a collection's key range and wait for completion.
+An absent or dropped collection succeeds. The database must exist.
+Compaction rewrites data, needs temporary free space, and holds the database
+for its duration. Other collections' data and all metadata are preserved.
+
+stdin: none; stdout: none.
+See docs/commands/core.md#compact.`,
+		Example: `  pbl del-many users < stale-ids.txt
+  pbl compact users`,
+		Args: collectionArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			s, err := c.openExisting()
+			if err != nil {
+				return err
+			}
+			defer c.closeStore(s)
+			return storageWrap(s.Compact(args[0]))
+		},
+	}
+}

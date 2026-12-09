@@ -52,6 +52,14 @@ A failed checkpoint removes its partial destination and preserves existing
 parent directories. Success exits 0 with no stdout. Open the copy with
 `pbl --db <dest> ...`; see [Backups and snapshots](usage.md#backups-and-snapshots).
 
+`compact <collection>` reclaims space after mass deletes or a drop by compacting
+that collection's key range and waiting for completion. The database must exist;
+an absent or dropped collection succeeds without recreating metadata. Success
+exits 0 with no stdout; invalid names exit 3, and open or compaction failures
+exit 5. Other collections' data and all metadata are preserved. Compaction
+rewrites data, needs temporary free space, and holds the database for its
+duration; exact space savings vary. See [compact](commands/core.md#compact).
+
 ## Exit Codes
 
 ```text
@@ -210,8 +218,9 @@ pbl init
 pbl checkpoint <dest>
 pbl collections
 pbl drop <collection>
+pbl compact <collection>
 pbl info
 pbl stats
 ```
 
-See [init, checkpoint and drop](commands/core.md) and [metadata commands](commands/metadata.md).
+See [init, checkpoint, drop and compact](commands/core.md) and [metadata commands](commands/metadata.md).

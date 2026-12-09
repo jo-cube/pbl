@@ -2,6 +2,7 @@ package store
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -347,6 +348,14 @@ func (s *Store) Drop(collection string, opts WriteOptions) (err error) {
 		return err
 	}
 	return b.Commit(pebbleWriteOptions(opts))
+}
+
+func (s *Store) Compact(collection string) error {
+	if err := ValidateCollection(collection); err != nil {
+		return err
+	}
+	lower, upper := keyenc.CollectionBounds(collection)
+	return s.db.Compact(context.Background(), lower, upper, false)
 }
 
 func (s *Store) Scan(collection string, opts ScanOptions, fn func(Record) error) (err error) {
