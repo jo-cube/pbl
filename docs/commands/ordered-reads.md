@@ -1,4 +1,4 @@
-# Ordered Reads
+# Ordered reads
 
 ## scan
 
@@ -6,41 +6,40 @@
 pbl scan <collection>
   [--prefix <prefix>] [--start <start>] [--end <end>]
   [--reverse] [--limit <n>]
-  [--output-format kv|line|keys|raw|ndjson|keyed-ndjson|frame]
+  [-o kv|line|keys|raw|ndjson|keyed-ndjson|frame]
 ```
 
-Emits records in raw key-byte order, ascending by default.
+Writes records in raw key-byte order, ascending by default.
 
-Selection flags compose by intersection:
+```sh
+pbl scan users -o keyed-ndjson
+```
 
-- `--prefix`: include keys beginning with these bytes; an empty prefix matches all.
-- `--start`: inclusive lower bound, compared against the complete key.
-- `--end`: exclusive upper bound, compared against the complete key.
-- Omit either bound to leave that side open. `--end ''` selects no keys.
-- Equal bounds or a disjoint prefix/range produce no records. A start greater
-  than the end is a usage error.
+```text
+{"_key":"u1","_value":{"id":"u1","name":"Ada"}}
+{"_key":"u2","_value":{"id":"u2","name":"Grace"}}
+```
 
-`--reverse` emits descending keys within the same selection. `--limit` caps the
-number of emitted records in the chosen direction; `0` means no limit. An absent
-collection emits nothing; the database must exist.
+Selection flags combine; a key must match all of them:
 
-Output choices with `--output-format` (`-o`):
+- `--prefix`: keys that begin with these bytes. An empty prefix matches all.
+- `--start`: inclusive lower bound on the whole key.
+- `--end`: exclusive upper bound on the whole key. `--end ''` selects nothing.
+- Leave out either bound to leave that side open.
+- Equal bounds, or a prefix outside the range, select nothing. A start greater
+  than the end exits 3.
 
-- Default `kv`: key bytes, TAB, value bytes, LF.
-- `line`: value bytes plus LF.
-- `keys`: key bytes plus LF.
-- `raw`: concatenate value bytes without separators or added newlines.
-- `ndjson`: validate stored JSON and emit one JSON value plus LF.
-- `keyed-ndjson`: wrap JSON as `{"_key":...,"_value":...}` plus LF.
-  Numeric literals retain their precision; object member order is not a contract.
-- `frame`: binary-safe put records containing both key and value.
+Other flags:
 
-Use frame format for arbitrary bytes; line, keys and KV output do not escape
-embedded tabs or newlines.
+- `--reverse`: descending key order over the same selection.
+- `--limit`: stop after this many records in the chosen direction; `0` (the
+  default) means no limit. Reading stops at the limit, so
+  `--reverse --limit 10` reads only ten records.
+- `-o`: output format (default `kv`). See
+  [output formats](../cli.md#output-formats); use `frame` for arbitrary bytes.
+  `-o keys` does not read values.
 
-Behind the scenes: selection becomes one bounded Pebble iterator. Reverse scans
-start at its high bound and limits stop iteration early. Key-only scans do not
-fetch values.
+An absent collection writes nothing; the database must exist.
 
 ## count
 
@@ -48,19 +47,16 @@ fetch values.
 pbl count <collection> [--prefix <prefix>] [--start <start>] [--end <end>]
 ```
 
-Prints the exact number of matching live keys and a newline. Uses the same
-selection rules as `scan`. An empty or absent collection prints `0`; the database
-must exist. Embedded newlines in keys do not affect the count.
-
-Behind the scenes: count visits matching keys without fetching values. It uses
-bounded memory and time proportional to the matching key scan; counts are not
-stored or estimated.
+Prints the exact number of matching keys and LF, with the same selection rules
+as `scan`. An empty or absent collection prints `0`; the database must exist.
+Keys that contain LF count once. `count` reads keys only, so its time grows
+with the number of matching keys; there is no stored counter.
 
 ## Examples
 
 ```sh
-# The latest ten events for one user, assuming sortable timestamps in the keys.
-pbl scan events --prefix 'u123:' --reverse --limit 10 --output-format ndjson
+# The latest ten events for one user, with sortable timestamps in the keys.
+pbl scan events --prefix 'u123:' --reverse --limit 10 -o ndjson
 
 # Events for one user from January onward.
 pbl scan events --prefix 'u123:' --start 'u123:2026-01-01'
@@ -69,6 +65,6 @@ pbl scan events --prefix 'u123:' --start 'u123:2026-01-01'
 pbl count events --prefix 'u123:' --end 'u123:2026-02-01'
 
 # Lossless export and restore, including binary keys and values.
-pbl scan artifacts --output-format frame > artifacts.frame
-pbl import restored --input-format frame < artifacts.frame
+pbl scan artifacts -o frame > artifacts.frame
+pbl import restored -i frame < artifacts.frame
 ```
