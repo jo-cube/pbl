@@ -35,6 +35,12 @@ Without it, `pbl scan A | pbl import B --input-format kv` can report success: `s
 fails to open the busy database while `import` exits 0 after receiving no records.
 Staging avoids competing opens; `pipefail` exposes upstream failures in pipelines.
 
+When a downstream command such as `head` closes its input early, any pbl command
+writing to the pipe can be terminated by SIGPIPE. Bash and Zsh report pbl's
+status as 141; with `pipefail`, the pipeline reports that failure even if `head`
+succeeds. See [exit codes](cli.md#exit-codes). For scans, prefer `--limit` when
+you need only the first records.
+
 ## Durability
 
 `put`, `del`, and `drop` default to `--sync=true`. Bulk commands (`import`,
@@ -131,7 +137,7 @@ cat incoming_ids.txt | pbl exists blocked --invert
 To record new keys and select their first occurrence in one step:
 
 ```sh
-pbl import seen -i line --duplicates keep --emit-new < feed > new.txt && process < new.txt
+pbl import seen -i line --duplicates keep --emit-new < feed > new.txt
 ```
 
 Staging through a file lets pbl close the database before the next step; one pbl
@@ -141,7 +147,8 @@ can leave emitted records unrecorded. A rerun emits those records again;
 without `--sync`, a crash can repeat more than the last batch. See
 [emit new records](commands/import-apply.md#emit-new-records) for the delivery
 contract and output formats. The stored keys track import, rather than whether
-`process` completed; retrying downstream processing needs its own recovery plan.
+downstream processing completed; retrying that processing needs its own recovery
+plan. Start the next command only after import succeeds.
 
 `exists` exits 0 even when no records match, with or without `--invert`. For
 strict membership validation, use:
@@ -214,9 +221,10 @@ pbl scan events --prefix 'u123:' --start 'u123:2026-01-01' --output-format keys
 pbl count events --prefix 'u123:' --end 'u123:2026-02-01'
 ```
 
-Count visits matching keys without fetching values. It counts records correctly
-regardless of newlines inside keys. Use `--output-format line` to emit one value
-per line, or `--output-format raw` to concatenate values without separators.
+`count` visits matching keys without fetching values. It counts records correctly
+regardless of newlines inside keys. With `scan`, use `--output-format line` to emit
+one value per line, or `--output-format raw` to concatenate values without
+separators.
 
 For compound joins, repeat `--on` in the same order as the import key fields:
 

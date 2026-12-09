@@ -33,15 +33,16 @@ and `--batch-bytes`. Default flag values do not trigger these usage errors.
 Flags:
 
 - `--input-format` (`-i`): required input format.
-- `--key-mode`: for `line` input, use the line value or 1-based line number as
-  the key.
+- `--key-mode`: for `line` input, use the line value (default `value`) or
+  1-based line number as the key.
 - `--key`: required key for `raw` import.
-- `--key-field`: NDJSON field used as the key; repeat for compound keys.
+- `--key-field`: required for NDJSON input; repeat for compound keys. Dotted
+  paths address nested fields.
 - `--key-sep`: one-byte separator between compound key parts; parts may not
   contain it.
-- `--batch-size`: maximum records per write batch.
+- `--batch-size`: maximum records per write batch (default `1000`).
 - `--batch-bytes`: approximate bytes per write batch, accepting plain numbers,
-  `K`, `KB`, `M`, or `MB`.
+  `K`, `KB`, `M`, or `MB` (default `4MB`).
 - `--duplicates`: `replace` (default) keeps the last input value; `keep` preserves
   an existing stored value, otherwise the first input value; `error` exits 4 on
   an existing or repeated input key. These policies apply across batches and
@@ -74,9 +75,14 @@ Delivery is at-least-once: import writes each batch's new records and flushes
 stdout before committing that batch. If a write or flush fails, the current
 batch is not committed and the command stops. Bad input or an `error` duplicate
 also discards the current batch. Earlier batches remain stored; records emitted
-from an uncommitted batch can be emitted again on a rerun. Errors exit 6 once
-stdout has begun. Raw import follows the same write, flush, then store order
+from an uncommitted batch can be emitted again on a rerun. Handled errors exit 6
+once stdout has begun. Raw import follows the same write, flush, then store order
 for its single record.
+
+If downstream closes a pipe, such as with `| head`, a stdout write can terminate
+pbl with SIGPIPE (status 141 in Bash and Zsh), with no pbl diagnostic. The batch
+being emitted is not stored. Without `--sync`, earlier batches may also be lost
+and emitted again on a rerun, as with a crash. See [exit codes](../cli.md#exit-codes).
 
 Without `--sync`, the no-WAL bulk path makes committed data durable at the end
 of the run. A crash can therefore cause more than the last batch to be emitted
@@ -103,8 +109,8 @@ Keys and values are each limited to 64 MiB, independently.
 Flags:
 
 - `--input-format` (`-i`): required; `kcat` text records or binary-safe `frame` records.
-- `--batch-size`: maximum records per write batch.
-- `--batch-bytes`: approximate bytes per write batch.
+- `--batch-size`, `--batch-bytes`: the same limits and defaults as
+  [import](#import).
 - `--bloom-filter`: skip deletes for keys definitely absent from the
   collection.
 - `--expected-key-count`: expected number of distinct stored or incoming put keys;

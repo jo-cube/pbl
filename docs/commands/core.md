@@ -1,7 +1,7 @@
 # Core Commands
 
 `--sync` controls data commits. Database initialization and new-collection
-metadata are always synced.
+metadata are always durable before data; see [durability](../cli.md#durability).
 
 ## init
 

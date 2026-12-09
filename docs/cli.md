@@ -20,8 +20,8 @@ Requested help goes to stdout. Unknown commands and help topics are
 ```text
 -d, --db <path>   database directory
 --quiet           suppress diagnostics
---help            print help
---version         print version
+-h, --help        print help
+-v, --version     print version
 ```
 
 Database path resolution:
@@ -77,6 +77,12 @@ If a command fails and flushing stdout also fails, the command's error is kept
 and `; writing stdout: <error>` is appended. A flush failure alone exits 1;
 either case exits 6 if bytes were already written to stdout.
 
+If downstream closes a pipe, for example with `| head`, writing to stdout can
+terminate pbl with SIGPIPE. Bash and Zsh report status 141 for pbl in that case,
+without a pbl diagnostic. This is signal termination, outside the exit codes
+above; use `set -o pipefail` to detect it in a pipeline. See
+[pipeline handling](usage.md#pipelines-on-one-database).
+
 ## Durability
 
 Single-key writes and collection drops sync by default. Bulk commands (`import`,
@@ -92,9 +98,11 @@ process is killed or the machine stops, the collection keeps a prefix of the
 committed input, which can be shorter than the batches already reported; rerun
 the command, or use `--sync` to make each batch durable as it commits.
 
-Without `--sync`, a bulk command flushes committed batches to disk before it
-exits, on success and on every error after the first commit, so a reported
-`; N batches already committed` holds once the command has exited.
+Without `--sync`, a bulk command flushes committed batches to disk before a
+normal return, including handled input errors. When that flush succeeds, a
+reported `; N batches already committed` holds after the command returns.
+Signal termination, including SIGPIPE, bypasses this cleanup; a flush or storage
+failure can also prevent durability.
 
 To build a new database all or nothing, import into a temporary path and rename
 it on success:

@@ -81,6 +81,7 @@ printf 'u2\nmissing\nu1\n' | pbl get-many names
 # Use a stored collection as a persistent set.
 cat blocked_ids.txt | pbl import blocked --input-format line --key-mode value
 cat incoming_ids.txt | pbl exists blocked
+cat incoming_ids.txt | pbl import seen -i line --duplicates keep --emit-new
 
 # Join NDJSON events with stored JSON objects.
 cat users.ndjson | pbl import users --input-format ndjson --key-field id
@@ -148,6 +149,10 @@ for all invocations and links to detailed command manuals.
   map.
 - [Command manual](docs/commands/README.md): per-command flags, parameters, and
   behind-the-scenes behavior.
+- [Emit new records](docs/commands/import-apply.md#emit-new-records): record and
+  select new keys in one pass.
+- [Checkpoint](docs/commands/core.md#checkpoint) and
+  [compact](docs/commands/core.md#compact): copy a database or reclaim space.
 - [Storage format](docs/storage-format.md): compatibility-sensitive physical key
   layout.
 - [Development notes](docs/development.md): package shape, checks, and project

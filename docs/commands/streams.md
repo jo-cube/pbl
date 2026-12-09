@@ -26,7 +26,7 @@ contain the separator.
 
 Behind the scenes: each input record is looked up independently. If a later
 lookup fails after stdout has already been written, pbl exits with partial
-failure code 6.
+failure code 6. See [exit codes](../cli.md#exit-codes) for signal termination.
 
 ## del-many
 
@@ -41,6 +41,8 @@ pbl del-many <collection>
 ```
 
 Reads keys from stdin and deletes them in batches. Success writes no stdout.
+`--batch-size` and `--batch-bytes` use the same limits and defaults as
+[import](import-apply.md#import).
 `--sync` defaults to `false`; set it to sync each data batch through the
 write-ahead log. Use `--sync=false` to disable it; Boolean values require `=`.
 Without `--sync`, deletes skip the write-ahead log; see
@@ -81,7 +83,9 @@ it does not copy stored values into application memory.
 
 `--input-format` (`-i`) defaults to `line` for `del-many` and `exists` as well.
 Explicit `--key-field` and `--key-sep` require `--input-format ndjson` on these
-stream commands.
+stream commands. NDJSON input requires `--key-field`; repeat it for compound
+keys, or use dotted paths for nested fields. The shared `--key-sep` default and
+constraints are described under [formats](../cli.md#formats).
 
 ## join
 
